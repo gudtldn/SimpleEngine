@@ -200,7 +200,7 @@ constexpr Matrix4x4Impl<T> Matrix4x4Impl<T>::Inverse() const
     det[3] = self[0, 1] * temp[3, 0] - self[1, 1] * temp[3, 1] + self[2, 1] * temp[3, 2];
 
     const T determinant = self[0, 0] * det[0] - self[1, 0] * det[1] + self[2, 0] * det[2] - self[3, 0] * det[3];
-    if (!IsFinite(determinant))
+    if (determinant == static_cast<T>(0) || !IsFinite(determinant))
     {
         return Identity();
     }
