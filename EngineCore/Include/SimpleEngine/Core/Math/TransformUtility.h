@@ -4,6 +4,7 @@
 #include "SimpleEngine/Core/Math/MathUtility.h"
 
 
+// NOLINTBEGIN(*-isolate-declaration,*-math-missing-parentheses)
 namespace se::math
 {
 struct TransformUtility
@@ -19,7 +20,7 @@ struct TransformUtility
             1, 0, 0, 0,
             0, 1, 0, 0,
             0, 0, 1, 0,
-            x, y, z, 1
+            x, y, z, 1,
         };
     }
 
@@ -43,7 +44,7 @@ struct TransformUtility
             cos_y, sin_y, 0, 0,
             -sin_y, cos_y, 0, 0,
             0, 0, 1, 0,
-            0, 0, 0, 1
+            0, 0, 0, 1,
         };
 
         // Rx(pitch)
@@ -51,7 +52,7 @@ struct TransformUtility
             1, 0, 0, 0,
             0, cos_p, sin_p, 0,
             0, -sin_p, cos_p, 0,
-            0, 0, 0, 1
+            0, 0, 0, 1,
         };
 
         // Ry(roll)
@@ -59,7 +60,7 @@ struct TransformUtility
             cos_r, 0, -sin_r, 0,
             0, 1, 0, 0,
             sin_r, 0, cos_r, 0,
-            0, 0, 0, 1
+            0, 0, 0, 1,
         };
 
         // 행벡터 방식이라 왼쪽부터 적용
@@ -90,7 +91,7 @@ struct TransformUtility
             1 - 2 * (yy + zz), 2 * (xy + wz), 2 * (xz - wy), 0,
             2 * (xy - wz), 1 - 2 * (xx + zz), 2 * (yz + wx), 0,
             2 * (xz + wy), 2 * (yz - wx), 1 - 2 * (xx + yy), 0,
-            0, 0, 0, 1
+            0, 0, 0, 1,
         };
     }
 
@@ -105,7 +106,7 @@ struct TransformUtility
             x, 0, 0, 0,
             0, y, 0, 0,
             0, 0, z, 0,
-            0, 0, 0, 1
+            0, 0, 0, 1,
         };
     }
 
@@ -148,7 +149,7 @@ struct TransformUtility
             r.x, u.x, f.x, 0,
             r.y, u.y, f.y, 0,
             r.z, u.z, f.z, 0,
-            -r.Dot(position), -u.Dot(position), -f.Dot(position), 1
+            -r.Dot(position), -u.Dot(position), -f.Dot(position), 1,
         };
     }
 
@@ -160,7 +161,7 @@ struct TransformUtility
             f / aspect, 0, 0, 0,
             0, f, 0, 0,
             0, 0, far / (near - far), -1,
-            0, 0, (near * far) / (near - far), 0
+            0, 0, (near * far) / (near - far), 0,
         };
     }
 
@@ -179,7 +180,7 @@ struct TransformUtility
             sx, 0, 0, 0,
             0, sy, 0, 0,
             0, 0, sz, 0,
-            tx, ty, tz, 1
+            tx, ty, tz, 1,
         };
     }
 
@@ -286,4 +287,5 @@ struct TransformUtility
         return q;
     }
 };
-}
+} // namespace se::math
+// NOLINTEND(*-isolate-declaration,*-math-missing-parentheses)

@@ -157,7 +157,7 @@ QuaternionImpl<T> QuaternionImpl<T>::FromAxisAngle(const Vector3Impl<T>& axis, R
         axis.x * sin_half_angle,
         axis.y * sin_half_angle,
         axis.z * sin_half_angle,
-        cos_half_angle
+        cos_half_angle,
     };
 }
 
@@ -172,7 +172,7 @@ constexpr QuaternionImpl<T> QuaternionImpl<T>::operator*(const QuaternionImpl& o
         w * other.x + x * other.w + y * other.z - z * other.y, // New X
         w * other.y - x * other.z + y * other.w + z * other.x, // New Y
         w * other.z + x * other.y - y * other.x + z * other.w, // New Z
-        w * other.w - x * other.x - y * other.y - z * other.z  // New W
+        w * other.w - x * other.x - y * other.y - z * other.z, // New W
     };
 }
 
@@ -264,7 +264,7 @@ constexpr Vector3Impl<T> QuaternionImpl<T>::GetForwardVector() const
     return Vector3Impl<T>{
         static_cast<T>(2.0) * (xy - wz),
         static_cast<T>(1.0) - static_cast<T>(2.0) * (xx + zz),
-        static_cast<T>(2.0) * (yz + wx)
+        static_cast<T>(2.0) * (yz + wx),
     };
 }
 
@@ -281,7 +281,7 @@ constexpr Vector3Impl<T> QuaternionImpl<T>::GetRightVector() const
     return Vector3Impl<T>{
         static_cast<T>(1.0) - static_cast<T>(2.0) * (yy + zz),
         static_cast<T>(2.0) * (xy + wz),
-        static_cast<T>(2.0) * (xz - wy)
+        static_cast<T>(2.0) * (xz - wy),
     };
 }
 
@@ -298,7 +298,7 @@ constexpr Vector3Impl<T> QuaternionImpl<T>::GetUpVector() const
     return Vector3Impl<T>{
         static_cast<T>(2.0) * (xz + wy),
         static_cast<T>(2.0) * (yz - wx),
-        static_cast<T>(1.0) - static_cast<T>(2.0) * (xx + yy)
+        static_cast<T>(1.0) - static_cast<T>(2.0) * (xx + yy),
     };
 }
 
@@ -327,6 +327,8 @@ constexpr RotatorImpl<T>::RotatorImpl(Degree<T> in_pitch, Degree<T> in_roll, Deg
 template <traits::FloatingType T>
 constexpr RotatorImpl<T>::RotatorImpl(const QuaternionImpl<T>& quaternion)
 {
+    // NOLINTBEGIN(*-trailing-comma)
+
     // 짐벌 락으로 판정하는 sin(pitch) 경계 (Pitch 약 89.92도)
     constexpr T SINGULARITY_THRESHOLD = static_cast<T>(0.999999);
 
@@ -364,6 +366,8 @@ constexpr RotatorImpl<T>::RotatorImpl(const QuaternionImpl<T>& quaternion)
             static_cast<T>(1.0) - static_cast<T>(2.0) * (quaternion.x * quaternion.x + quaternion.y * quaternion.y)
         ) };
     }
+
+    // NOLINTEND(*-trailing-comma)
 }
 
 template <traits::FloatingType T>
@@ -378,7 +382,7 @@ constexpr RotatorImpl<T> RotatorImpl<T>::operator+(const RotatorImpl& other) con
     return RotatorImpl{
         pitch + other.pitch,
         roll + other.roll,
-        yaw + other.yaw
+        yaw + other.yaw,
     };
 }
 
@@ -397,7 +401,7 @@ constexpr RotatorImpl<T> RotatorImpl<T>::operator-(const RotatorImpl& other) con
     return RotatorImpl{
         pitch - other.pitch,
         roll - other.roll,
-        yaw - other.yaw
+        yaw - other.yaw,
     };
 }
 
@@ -417,7 +421,7 @@ constexpr RotatorImpl<T> RotatorImpl<T>::operator*(Num scale) const
     return RotatorImpl{
         pitch * scale,
         roll * scale,
-        yaw * scale
+        yaw * scale,
     };
 }
 
@@ -445,7 +449,7 @@ constexpr Vector3Impl<T> RotatorImpl<T>::GetForwardVector() const
     return Vector3Impl<T>{
         -sy * cp, // X (Right): Yaw 회전에 의해 좌우 방향이 결정됨
         cy * cp,  // Y (Forward): Pitch가 커질수록(위/아래를 볼수록) 정면 투영 길이는 줄어듦 (Cos 적용)
-        sp        // Z (Up): Yaw에 상관없이 오직 Pitch(상하 고개 각도)에 의해서만 높이가 결정됨
+        sp,       // Z (Up): Yaw에 상관없이 오직 Pitch(상하 고개 각도)에 의해서만 높이가 결정됨
     };
 }
 
@@ -466,7 +470,7 @@ constexpr Vector3Impl<T> RotatorImpl<T>::GetRightVector() const
     return Vector3Impl<T>{
         cy * cr - sy * sp * sr,
         sy * cr + cy * sp * sr,
-        -cp * sr
+        -cp * sr,
     };
 }
 
@@ -487,7 +491,7 @@ constexpr Vector3Impl<T> RotatorImpl<T>::GetUpVector() const
     return Vector3Impl<T>{
         cy * sr + sy * sp * cr,
         sy * sr - cy * sp * cr,
-        cp * cr
+        cp * cr,
     };
 }
 
