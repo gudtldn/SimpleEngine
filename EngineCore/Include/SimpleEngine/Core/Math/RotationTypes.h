@@ -327,11 +327,14 @@ constexpr RotatorImpl<T>::RotatorImpl(Degree<T> in_pitch, Degree<T> in_roll, Deg
 template <traits::FloatingType T>
 constexpr RotatorImpl<T>::RotatorImpl(const QuaternionImpl<T>& quaternion)
 {
+    // 짐벌 락으로 판정하는 sin(pitch) 경계 (Pitch 약 89.92도)
+    constexpr T SINGULARITY_THRESHOLD = static_cast<T>(0.999999);
+
     // sin(pitch) 값을 추출해서 짐벌 락 상태인지 체크 (±1에 가까우면 짐벌 락)
     const T sin_p = static_cast<T>(2.0) * (quaternion.y * quaternion.z + quaternion.w * quaternion.x);
 
     // 짐벌 락 체크 (Pitch가 +/- 90도에 도달한 경우)
-    if (Abs(sin_p) >= static_cast<T>(1.0 - KINDA_SMALL_NUMBER))
+    if (Abs(sin_p) >= SINGULARITY_THRESHOLD)
     {
         // Pitch는 90도 또는 -90도로 고정
         pitch = Degree<T>{ CopySign(static_cast<T>(90.0), sin_p) };
