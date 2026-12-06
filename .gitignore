@@ -16,8 +16,6 @@ riderModule.iml
 *.log
 *.user
 imgui.ini
-GEMINI.md
-CLAUDE.md
 
 CMakeUserPresets.json
 
