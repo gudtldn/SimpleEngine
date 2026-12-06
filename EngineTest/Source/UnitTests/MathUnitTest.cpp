@@ -1,6 +1,8 @@
 ﻿#include "gtest/gtest.h"
 #include "SimpleEngine/Core/Math/Math.h"
 
+#include <type_traits>
+
 using namespace se;
 using namespace math;
 
@@ -14,6 +16,55 @@ class MathVector4Test : public ::testing::Test{};
 class MathQuaternionTest : public ::testing::Test{};
 class MathRotatorTest : public ::testing::Test{};
 class MathMatrix4x4Test : public ::testing::Test{};
+
+// Vector3의 세 성분을 비교합니다.
+template <typename T>
+void expect_vector3_near(const Vector3Impl<T>& actual, const Vector3Impl<T>& expected, std::type_identity_t<T> tolerance)
+{
+    EXPECT_NEAR(actual.x, expected.x, tolerance);
+    EXPECT_NEAR(actual.y, expected.y, tolerance);
+    EXPECT_NEAR(actual.z, expected.z, tolerance);
+}
+
+// q와 -q는 같은 회전이므로 내적의 부호를 맞춘 뒤 네 성분을 비교합니다.
+template <typename T>
+void expect_same_rotation(const QuaternionImpl<T>& actual, const QuaternionImpl<T>& expected, std::type_identity_t<T> tolerance)
+{
+    const T dot = actual.x * expected.x + actual.y * expected.y + actual.z * expected.z + actual.w * expected.w;
+    const T sign = (dot >= 0) ? static_cast<T>(1) : static_cast<T>(-1);
+    EXPECT_NEAR(actual.x * sign, expected.x, tolerance);
+    EXPECT_NEAR(actual.y * sign, expected.y, tolerance);
+    EXPECT_NEAR(actual.z * sign, expected.z, tolerance);
+    EXPECT_NEAR(actual.w * sign, expected.w, tolerance);
+}
+
+// 행렬의 16개 값을 비교합니다.
+template <typename T>
+void expect_matrix_near(const Matrix4x4Impl<T>& actual, const Matrix4x4Impl<T>& expected, std::type_identity_t<T> tolerance)
+{
+    for (usize i = 0; i < 4; ++i)
+    {
+        for (usize j = 0; j < 4; ++j)
+        {
+            EXPECT_NEAR((actual[i, j]), (expected[i, j]), tolerance) << "at [" << i << ", " << j << "]";
+        }
+    }
+}
+
+// 방향 벡터(w = 0)를 행벡터 방식으로 회전시킨 결과를 비교합니다.
+template <typename T>
+void expect_rotated_direction(const Matrix4x4Impl<T>& m, const Vector3Impl<T>& dir, const Vector3Impl<T>& expected)
+{
+    const Vector4Impl<T> result = Vector4Impl<T>{ dir, 0 } * m;
+    expect_vector3_near(Vector3Impl<T>{ result }, expected, EPSILON<T> * 100);
+}
+
+// 회전 행렬의 0·1·2행은 Right(X)·Forward(Y)·Up(Z) 축이 회전된 방향입니다.
+template <typename T>
+Vector3Impl<T> matrix_row(const Matrix4x4Impl<T>& m, usize row)
+{
+    return Vector3Impl<T>{ m[row, 0], m[row, 1], m[row, 2] };
+}
 
 
 TEST_F(MathLiteralsTest, AngleType_ConstructionAndLiterals)
@@ -261,24 +312,174 @@ void test_quaternion_basic()
 TEST_F(MathQuaternionTest, float_Basic) { test_quaternion_basic<f32>(); }
 TEST_F(MathQuaternionTest, double_Basic) { test_quaternion_basic<f64>(); }
 
-// Rotator Tests
 template <typename T>
-void test_rotator_basic()
+void test_quaternion_axis_vectors()
 {
-    RotatorImpl<T> r1(Degree<T>(0), Degree<T>(0), Degree<T>(90)); // Yaw 90
-    auto q = r1.ToQuaternion();
+    using Quat = QuaternionImpl<T>;
+    using Vec3 = Vector3Impl<T>;
 
-    auto fwd = r1.GetForwardVector();
-    EXPECT_NEAR(fwd.x, -1, EPSILON<T>);
-    EXPECT_NEAR(fwd.y, 0, EPSILON<T>);
-    EXPECT_NEAR(fwd.z, 0, EPSILON<T>);
+    // (1, 1, 1) 축으로 120도 돌리면 X -> Y -> Z -> X로 축이 순환합니다.
+    const Quat cyclic = Quat::FromAxisAngle(Vec3{ 1, 1, 1 }.GetNormalized(), Radian<T>(Degree<T>(120)));
+    expect_vector3_near(cyclic.GetRightVector(), Vec3{ 0, 1, 0 }, EPSILON<T> * 100);
+    expect_vector3_near(cyclic.GetForwardVector(), Vec3{ 0, 0, 1 }, EPSILON<T> * 100);
+    expect_vector3_near(cyclic.GetUpVector(), Vec3{ 1, 0, 0 }, EPSILON<T> * 100);
+    expect_matrix_near(
+        TransformUtility::MakeFromRotation(cyclic),
+        Matrix4x4Impl<T>{
+            0, 1, 0, 0,
+            0, 0, 1, 0,
+            1, 0, 0, 0,
+            0, 0, 0, 1
+        },
+        EPSILON<T> * 100
+    );
 
-    RotatorImpl<T> r2 = q.ToRotator();
-    EXPECT_NEAR(r2.yaw.value, 90, 1e-5);
+    // 축 벡터는 회전 행렬의 각 행과 같아야 합니다.
+    const Quat generic = Quat::FromAxisAngle(
+        Vec3{ static_cast<T>(0.3), static_cast<T>(-0.5), static_cast<T>(0.8) }.GetNormalized(),
+        Radian<T>(Degree<T>(70))
+    );
+    const auto m = TransformUtility::MakeFromRotation(generic);
+    expect_vector3_near(generic.GetRightVector(), matrix_row(m, 0), EPSILON<T> * 100);
+    expect_vector3_near(generic.GetForwardVector(), matrix_row(m, 1), EPSILON<T> * 100);
+    expect_vector3_near(generic.GetUpVector(), matrix_row(m, 2), EPSILON<T> * 100);
 }
 
-TEST_F(MathRotatorTest, float_Basic) { test_rotator_basic<f32>(); }
-TEST_F(MathRotatorTest, double_Basic) { test_rotator_basic<f64>(); }
+TEST_F(MathQuaternionTest, float_AxisVectors) { test_quaternion_axis_vectors<f32>(); }
+TEST_F(MathQuaternionTest, double_AxisVectors) { test_quaternion_axis_vectors<f64>(); }
+
+template <typename T>
+void test_quaternion_multiplication()
+{
+    using Quat = QuaternionImpl<T>;
+    using Vec3 = Vector3Impl<T>;
+
+    // q1 * q2는 q2를 먼저, q1을 나중에 적용합니다.
+    // Pitch를 먼저 적용하면 +X는 그대로 있다가 Yaw로 +Y가 됩니다. 순서가 반대면 +Z가 됩니다.
+    const Quat yaw_90 = Quat::FromAxisAngle(Vec3::UnitZ(), Radian<T>(Degree<T>(90)));
+    const Quat pitch_90 = Quat::FromAxisAngle(Vec3::UnitX(), Radian<T>(Degree<T>(90)));
+    expect_rotated_direction(TransformUtility::MakeFromRotation(yaw_90 * pitch_90), Vec3{ 1, 0, 0 }, Vec3{ 0, 1, 0 });
+
+    // 행벡터 방식이라 먼저 적용하는 쪽의 행렬이 왼쪽에 옵니다.
+    const Quat q1 = Quat::FromAxisAngle(
+        Vec3{ static_cast<T>(0.3), static_cast<T>(-0.5), static_cast<T>(0.8) }.GetNormalized(),
+        Radian<T>(Degree<T>(70))
+    );
+    const Quat q2 = Quat::FromAxisAngle(
+        Vec3{ static_cast<T>(-0.6), static_cast<T>(0.2), static_cast<T>(0.4) }.GetNormalized(),
+        Radian<T>(Degree<T>(130))
+    );
+    expect_matrix_near(
+        TransformUtility::MakeFromRotation(q1 * q2),
+        TransformUtility::MakeFromRotation(q2) * TransformUtility::MakeFromRotation(q1),
+        EPSILON<T> * 100
+    );
+
+    // operator*=는 operator*와 같은 값을 만들어야 합니다.
+    const Quat product = q1 * q2;
+    Quat compound = q1;
+    compound *= q2;
+    EXPECT_NEAR(compound.x, product.x, EPSILON<T>);
+    EXPECT_NEAR(compound.y, product.y, EPSILON<T>);
+    EXPECT_NEAR(compound.z, product.z, EPSILON<T>);
+    EXPECT_NEAR(compound.w, product.w, EPSILON<T>);
+}
+
+TEST_F(MathQuaternionTest, float_Multiplication) { test_quaternion_multiplication<f32>(); }
+TEST_F(MathQuaternionTest, double_Multiplication) { test_quaternion_multiplication<f64>(); }
+
+// Rotator Tests
+template <typename T>
+void test_rotator_axis_vectors()
+{
+    using Rot = RotatorImpl<T>;
+
+    const Rot rotators[] = {
+        Rot{ Degree<T>(20), Degree<T>(35), Degree<T>(50) },
+        Rot{ Degree<T>(-45), Degree<T>(120), Degree<T>(-160) },
+        Rot{ Degree<T>(60), Degree<T>(-70), Degree<T>(10) },
+    };
+
+    // 축 벡터는 회전 행렬의 각 행과 같아야 합니다.
+    for (const Rot& rotator : rotators)
+    {
+        SCOPED_TRACE(::testing::Message() << "pitch=" << rotator.pitch.value << " roll=" << rotator.roll.value << " yaw=" << rotator.yaw.value);
+
+        const auto m = TransformUtility::MakeFromRotation(rotator);
+        expect_vector3_near(rotator.GetRightVector(), matrix_row(m, 0), EPSILON<T> * 100);
+        expect_vector3_near(rotator.GetForwardVector(), matrix_row(m, 1), EPSILON<T> * 100);
+        expect_vector3_near(rotator.GetUpVector(), matrix_row(m, 2), EPSILON<T> * 100);
+    }
+}
+
+TEST_F(MathRotatorTest, float_AxisVectors) { test_rotator_axis_vectors<f32>(); }
+TEST_F(MathRotatorTest, double_AxisVectors) { test_rotator_axis_vectors<f64>(); }
+
+template <typename T>
+void test_rotator_from_quaternion()
+{
+    using Rot = RotatorImpl<T>;
+    using Quat = QuaternionImpl<T>;
+    using Vec3 = Vector3Impl<T>;
+
+    // 각도 비교 허용 오차입니다. (단위: 도)
+    const T angle_tolerance = EPSILON<T> * 100;
+
+    // 한 축 회전은 그 축의 각도로만 나와야 합니다.
+    const Rot from_x = Quat::FromAxisAngle(Vec3::UnitX(), Radian<T>(Degree<T>(30))).ToRotator();
+    EXPECT_NEAR(from_x.pitch.value, 30, angle_tolerance);
+    EXPECT_NEAR(from_x.roll.value, 0, angle_tolerance);
+    EXPECT_NEAR(from_x.yaw.value, 0, angle_tolerance);
+
+    const Rot from_y = Quat::FromAxisAngle(Vec3::UnitY(), Radian<T>(Degree<T>(30))).ToRotator();
+    EXPECT_NEAR(from_y.pitch.value, 0, angle_tolerance);
+    EXPECT_NEAR(from_y.roll.value, 30, angle_tolerance);
+    EXPECT_NEAR(from_y.yaw.value, 0, angle_tolerance);
+
+    const Rot from_z = Quat::FromAxisAngle(Vec3::UnitZ(), Radian<T>(Degree<T>(30))).ToRotator();
+    EXPECT_NEAR(from_z.pitch.value, 0, angle_tolerance);
+    EXPECT_NEAR(from_z.roll.value, 0, angle_tolerance);
+    EXPECT_NEAR(from_z.yaw.value, 30, angle_tolerance);
+
+    // 여러 축을 섞은 회전도 세 각도가 모두 그대로 돌아와야 합니다.
+    const Rot rotators[] = {
+        Rot{ Degree<T>(20), Degree<T>(35), Degree<T>(50) },
+        Rot{ Degree<T>(-45), Degree<T>(120), Degree<T>(-160) },
+        Rot{ Degree<T>(60), Degree<T>(-70), Degree<T>(10) },
+    };
+    for (const Rot& rotator : rotators)
+    {
+        SCOPED_TRACE(::testing::Message() << "pitch=" << rotator.pitch.value << " roll=" << rotator.roll.value << " yaw=" << rotator.yaw.value);
+
+        const Rot result = rotator.ToQuaternion().ToRotator();
+        EXPECT_NEAR(result.pitch.value, rotator.pitch.value, angle_tolerance);
+        EXPECT_NEAR(result.roll.value, rotator.roll.value, angle_tolerance);
+        EXPECT_NEAR(result.yaw.value, rotator.yaw.value, angle_tolerance);
+    }
+
+    // 짐벌 락 경계 근처에서는 Pitch를 ±90도로 고정하지 않고 같은 회전을 유지해야 합니다.
+    const Quat near_lock = Rot{ Degree<T>(static_cast<T>(89.5)), Degree<T>(30), Degree<T>(40) }.ToQuaternion();
+    expect_same_rotation(near_lock.ToRotator().ToQuaternion(), near_lock, EPSILON<T> * 100);
+
+    // 짐벌 락에서는 Roll을 0으로 두고 남은 회전을 Yaw로 표현합니다.
+    // Pitch +90도면 Yaw + Roll, -90도면 Yaw - Roll이 됩니다.
+    struct LockCase { T pitch; T expected_yaw; };
+    const LockCase lock_cases[] = { { 90, 70 }, { -90, 10 } };
+    for (const auto& [pitch, expected_yaw] : lock_cases)
+    {
+        SCOPED_TRACE(::testing::Message() << "pitch=" << pitch);
+
+        const Quat locked = Rot{ Degree<T>(pitch), Degree<T>(30), Degree<T>(40) }.ToQuaternion();
+        const Rot result = locked.ToRotator();
+        EXPECT_NEAR(result.pitch.value, pitch, angle_tolerance);
+        EXPECT_NEAR(result.roll.value, 0, angle_tolerance);
+        EXPECT_NEAR(result.yaw.value, expected_yaw, angle_tolerance);
+        expect_same_rotation(result.ToQuaternion(), locked, EPSILON<T> * 100);
+    }
+}
+
+TEST_F(MathRotatorTest, float_FromQuaternion) { test_rotator_from_quaternion<f32>(); }
+TEST_F(MathRotatorTest, double_FromQuaternion) { test_rotator_from_quaternion<f64>(); }
 
 
 
@@ -474,62 +675,36 @@ TEST_F(MathMatrix4x4Test, double_ScalarMultiplication)
 template <typename T>
 void test_matrix_multiplication()
 {
-    Matrix4x4Impl<T> mat1(
-        static_cast<T>(1.0), static_cast<T>(0.0), static_cast<T>(0.0), static_cast<T>(0.0),
-        static_cast<T>(0.0), static_cast<T>(1.0), static_cast<T>(0.0), static_cast<T>(0.0),
-        static_cast<T>(0.0), static_cast<T>(0.0), static_cast<T>(1.0), static_cast<T>(0.0),
-        static_cast<T>(0.0), static_cast<T>(0.0), static_cast<T>(0.0), static_cast<T>(1.0)
-    );
+    // 서로 교환되지 않는 두 행렬이라 곱 순서가 바뀌면 결과가 달라집니다.
+    constexpr Matrix4x4Impl<T> lhs{
+        1, 2, 0, 1,
+        0, 1, 3, 0,
+        2, 0, 1, 0,
+        1, 1, 0, 1
+    };
+    constexpr Matrix4x4Impl<T> rhs{
+        1, 2, 3, 4,
+        5, 6, 7, 8,
+        9, 10, 11, 12,
+        13, 14, 15, 16
+    };
+    constexpr Matrix4x4Impl<T> expected{
+        24, 28, 32, 36,
+        32, 36, 40, 44,
+        11, 14, 17, 20,
+        19, 22, 25, 28
+    };
 
-    Matrix4x4Impl<T> mat2(
-        static_cast<T>(1.0), static_cast<T>(2.0), static_cast<T>(3.0), static_cast<T>(4.0),
-        static_cast<T>(5.0), static_cast<T>(6.0), static_cast<T>(7.0), static_cast<T>(8.0),
-        static_cast<T>(9.0), static_cast<T>(10.0), static_cast<T>(11.0), static_cast<T>(12.0),
-        static_cast<T>(13.0), static_cast<T>(14.0), static_cast<T>(15.0), static_cast<T>(16.0)
-    );
+    // 런타임에는 SIMD 경로로 계산합니다.
+    expect_matrix_near(lhs * rhs, expected, EPSILON<T>);
 
-    Matrix4x4Impl<T> result = mat1 * mat2;
+    Matrix4x4Impl<T> compound = lhs;
+    compound *= rhs;
+    expect_matrix_near(compound, expected, EPSILON<T>);
 
-    for (int i = 0; i < 4; ++i)
-    {
-        for (int j = 0; j < 4; ++j)
-        {
-            EXPECT_NEAR((result[i, j]), (mat2[i, j]), EPSILON<T>);
-        }
-    }
-
-    Matrix4x4Impl<T> mat3(
-        static_cast<T>(2.0), static_cast<T>(0.0), static_cast<T>(0.0), static_cast<T>(0.0),
-        static_cast<T>(0.0), static_cast<T>(2.0), static_cast<T>(0.0), static_cast<T>(0.0),
-        static_cast<T>(0.0), static_cast<T>(0.0), static_cast<T>(2.0), static_cast<T>(0.0),
-        static_cast<T>(0.0), static_cast<T>(0.0), static_cast<T>(0.0), static_cast<T>(2.0)
-    );
-
-    Matrix4x4Impl<T> mat4_expected(
-        static_cast<T>(2.0), static_cast<T>(4.0), static_cast<T>(6.0), static_cast<T>(8.0),
-        static_cast<T>(10.0), static_cast<T>(12.0), static_cast<T>(14.0), static_cast<T>(16.0),
-        static_cast<T>(18.0), static_cast<T>(20.0), static_cast<T>(22.0), static_cast<T>(24.0),
-        static_cast<T>(26.0), static_cast<T>(28.0), static_cast<T>(30.0), static_cast<T>(32.0)
-    );
-
-    result = mat3 * mat2;
-    for (int i = 0; i < 4; ++i)
-    {
-        for (int j = 0; j < 4; ++j)
-        {
-            EXPECT_NEAR((result[i, j]), (mat4_expected[i, j]), EPSILON<T>);
-        }
-    }
-
-    Matrix4x4Impl<T> original_mat2 = mat2;
-    mat2 *= mat1;
-    for (int i = 0; i < 4; ++i)
-    {
-        for (int j = 0; j < 4; ++j)
-        {
-            EXPECT_NEAR((mat2[i, j]), (original_mat2[i, j]), EPSILON<T>);
-        }
-    }
+    // 상수 평가에서는 if consteval 분기의 루프로 계산합니다.
+    constexpr Matrix4x4Impl<T> constant_result = lhs * rhs;
+    expect_matrix_near(constant_result, expected, EPSILON<T>);
 }
 
 TEST_F(MathMatrix4x4Test, float_MatrixMultiplication)
@@ -624,17 +799,19 @@ void test_matrix_inverse()
         }
     }
 
+    // 이동 행과 마지막 열까지 모든 값이 0이 아닌 일반 행렬입니다.
+    // 행렬식이 1이라 역행렬이 정수로 나와 float에서도 오차 없이 비교할 수 있습니다.
     Matrix4x4Impl<T> mat_to_inverse(
-        static_cast<T>(1.0), static_cast<T>(2.0), static_cast<T>(3.0), static_cast<T>(0.0),
-        static_cast<T>(0.0), static_cast<T>(1.0), static_cast<T>(4.0), static_cast<T>(0.0),
-        static_cast<T>(0.0), static_cast<T>(0.0), static_cast<T>(1.0), static_cast<T>(0.0),
-        static_cast<T>(0.0), static_cast<T>(0.0), static_cast<T>(0.0), static_cast<T>(1.0)
+        1, 2, 1, 3,
+        2, 5, 4, 7,
+        1, 5, 8, 8,
+        2, 5, 6, 12
     );
     Matrix4x4Impl<T> expected_inverse(
-        static_cast<T>(1.0), static_cast<T>(-2.0), static_cast<T>(5.0), static_cast<T>(0.0),
-        static_cast<T>(0.0), static_cast<T>(1.0), static_cast<T>(-4.0), static_cast<T>(0.0),
-        static_cast<T>(0.0), static_cast<T>(0.0), static_cast<T>(1.0), static_cast<T>(0.0),
-        static_cast<T>(0.0), static_cast<T>(0.0), static_cast<T>(0.0), static_cast<T>(1.0)
+        90, -46, 17, -7,
+        -42, 22, -8, 3,
+        25, -13, 5, -2,
+        -10, 5, -2, 1
     );
 
     Matrix4x4Impl<T> calculated_inverse = mat_to_inverse.Inverse();
@@ -674,41 +851,18 @@ TEST_F(MathMatrix4x4Test, double_Inverse)
     test_matrix_inverse<f64>();
 }
 
+template <typename T>
+void test_matrix_inverse_singular()
+{
+    // 스케일이 0인 행렬은 역행렬이 없으므로 NaN·무한대 대신 단위 행렬을 돌려줘야 합니다.
+    const auto singular = TransformUtility::MakeFromScale(Vector3Impl<T>{ 0, 1, 1 });
+    expect_matrix_near(singular.Inverse(), Matrix4x4Impl<T>::Identity(), EPSILON<T>);
+}
+
+TEST_F(MathMatrix4x4Test, float_InverseSingular) { test_matrix_inverse_singular<f32>(); }
+TEST_F(MathMatrix4x4Test, double_InverseSingular) { test_matrix_inverse_singular<f64>(); }
+
 // -- Decompose Tests --
-
-template <typename T>
-void test_decompose_translation()
-{
-    using Vec3 = Vector3Impl<T>;
-
-    const Vec3 expected_pos{ static_cast<T>(10), static_cast<T>(-5), static_cast<T>(3.5) };
-    const auto model = TransformUtility::MakeFromTranslation(expected_pos);
-    const Vec3 result = TransformUtility::DecomposeTranslation(model);
-
-    EXPECT_NEAR(result.x, expected_pos.x, EPSILON<T>);
-    EXPECT_NEAR(result.y, expected_pos.y, EPSILON<T>);
-    EXPECT_NEAR(result.z, expected_pos.z, EPSILON<T>);
-}
-
-TEST_F(MathMatrix4x4Test, float_DecomposeTranslation) { test_decompose_translation<f32>(); }
-TEST_F(MathMatrix4x4Test, double_DecomposeTranslation) { test_decompose_translation<f64>(); }
-
-template <typename T>
-void test_decompose_scale()
-{
-    using Vec3 = Vector3Impl<T>;
-
-    const Vec3 expected_scale{ static_cast<T>(2), static_cast<T>(3), static_cast<T>(0.5) };
-    const auto model = TransformUtility::MakeFromScale(expected_scale);
-    const Vec3 result = TransformUtility::DecomposeScale(model);
-
-    EXPECT_NEAR(result.x, expected_scale.x, EPSILON<T>);
-    EXPECT_NEAR(result.y, expected_scale.y, EPSILON<T>);
-    EXPECT_NEAR(result.z, expected_scale.z, EPSILON<T>);
-}
-
-TEST_F(MathMatrix4x4Test, float_DecomposeScale) { test_decompose_scale<f32>(); }
-TEST_F(MathMatrix4x4Test, double_DecomposeScale) { test_decompose_scale<f64>(); }
 
 template <typename T>
 void test_decompose_scale_negative()
@@ -730,29 +884,68 @@ TEST_F(MathMatrix4x4Test, float_DecomposeScaleNegative) { test_decompose_scale_n
 TEST_F(MathMatrix4x4Test, double_DecomposeScaleNegative) { test_decompose_scale_negative<f64>(); }
 
 template <typename T>
-void test_decompose_rotation()
+void test_decompose_rotation_all_branches()
 {
     using Quat = QuaternionImpl<T>;
     using Vec3 = Vector3Impl<T>;
 
-    // 45 degree rotation around Z axis
-    const Radian<T> angle{ static_cast<T>(0.785398163) }; // PI/4
-    const T half = *angle * static_cast<T>(0.5);
-    const Quat expected_rot{ 0, 0, Sin(Radian<T>{half}), Cos(Radian<T>{half}) };
+    // trace > 0인 경우와, trace <= 0이면서 X·Y·Z 대각 성분이 각각 가장 큰 경우입니다.
+    struct Case { Vec3 axis; T degrees; };
+    const Case cases[] = {
+        { Vec3{ static_cast<T>(0.3), static_cast<T>(0.4), static_cast<T>(0.86) }, 50 },
+        { Vec3{ static_cast<T>(0.9), static_cast<T>(0.3), static_cast<T>(0.2) }, 160 },
+        { Vec3{ static_cast<T>(0.3), static_cast<T>(0.9), static_cast<T>(0.2) }, 160 },
+        { Vec3{ static_cast<T>(0.2), static_cast<T>(0.3), static_cast<T>(0.9) }, 160 },
+    };
 
-    const auto model = TransformUtility::MakeFromRotation(expected_rot);
-    const Quat result = TransformUtility::DecomposeRotation(model);
+    for (const auto& [axis, degrees] : cases)
+    {
+        SCOPED_TRACE(::testing::Message() << "axis=(" << axis.x << ", " << axis.y << ", " << axis.z << ") degrees=" << degrees);
 
-    // Quaternion 부호 불변성 고려: q == -q (같은 회전)
-    const T sign = (result.w * expected_rot.w >= 0) ? static_cast<T>(1) : static_cast<T>(-1);
-    EXPECT_NEAR(result.x * sign, expected_rot.x, EPSILON<T> * 100);
-    EXPECT_NEAR(result.y * sign, expected_rot.y, EPSILON<T> * 100);
-    EXPECT_NEAR(result.z * sign, expected_rot.z, EPSILON<T> * 100);
-    EXPECT_NEAR(result.w * sign, expected_rot.w, EPSILON<T> * 100);
+        const Quat expected = Quat::FromAxisAngle(axis.GetNormalized(), Radian<T>(Degree<T>(degrees)));
+        const Quat result = TransformUtility::DecomposeRotation(TransformUtility::MakeFromRotation(expected));
+        expect_same_rotation(result, expected, EPSILON<T> * 100);
+    }
 }
 
-TEST_F(MathMatrix4x4Test, float_DecomposeRotation) { test_decompose_rotation<f32>(); }
-TEST_F(MathMatrix4x4Test, double_DecomposeRotation) { test_decompose_rotation<f64>(); }
+TEST_F(MathMatrix4x4Test, float_DecomposeRotationAllBranches) { test_decompose_rotation_all_branches<f32>(); }
+TEST_F(MathMatrix4x4Test, double_DecomposeRotationAllBranches) { test_decompose_rotation_all_branches<f64>(); }
+
+template <typename T>
+void test_decompose_mirrored_model_matrix()
+{
+    using Vec3 = Vector3Impl<T>;
+    using Quat = QuaternionImpl<T>;
+
+    const Vec3 position{ 5, -3, 7 };
+    const Quat rotation = Quat::FromAxisAngle(
+        Vec3{ static_cast<T>(0.3), static_cast<T>(0.9), static_cast<T>(0.2) }.GetNormalized(),
+        Radian<T>(Degree<T>(160))
+    );
+
+    // DecomposeScale은 미러링 부호를 X에 두므로, X축 미러링이면 회전이 그대로 나와야 합니다.
+    {
+        const Vec3 scale{ -2, 3, 4 };
+        const auto model = TransformUtility::MakeModelMatrix(position, rotation, scale);
+        expect_vector3_near(TransformUtility::DecomposeScale(model), scale, EPSILON<T> * 100);
+        expect_same_rotation(TransformUtility::DecomposeRotation(model), rotation, EPSILON<T> * 100);
+    }
+
+    // 다른 축의 미러링은 부호가 X로 옮겨 가지만, 분해한 값으로 다시 만든 행렬은 원래 행렬과 같아야 합니다.
+    {
+        const Vec3 scale{ 2, -3, 4 };
+        const auto model = TransformUtility::MakeModelMatrix(position, rotation, scale);
+        const auto rebuilt = TransformUtility::MakeModelMatrix(
+            TransformUtility::DecomposeTranslation(model),
+            TransformUtility::DecomposeRotation(model),
+            TransformUtility::DecomposeScale(model)
+        );
+        expect_matrix_near(rebuilt, model, EPSILON<T> * 100);
+    }
+}
+
+TEST_F(MathMatrix4x4Test, float_DecomposeMirroredModelMatrix) { test_decompose_mirrored_model_matrix<f32>(); }
+TEST_F(MathMatrix4x4Test, double_DecomposeMirroredModelMatrix) { test_decompose_mirrored_model_matrix<f64>(); }
 
 template <typename T>
 void test_decompose_model_matrix_roundtrip()
@@ -798,6 +991,144 @@ void test_decompose_model_matrix_roundtrip()
 
 TEST_F(MathMatrix4x4Test, float_DecomposeModelMatrixRoundtrip) { test_decompose_model_matrix_roundtrip<f32>(); }
 TEST_F(MathMatrix4x4Test, double_DecomposeModelMatrixRoundtrip) { test_decompose_model_matrix_roundtrip<f64>(); }
+
+template <typename T>
+void test_make_from_rotation_order()
+{
+    using Rot = RotatorImpl<T>;
+    using Vec3 = Vector3Impl<T>;
+
+    const T cos30 = static_cast<T>(0.86602540378443864676);
+    const T sin30 = static_cast<T>(0.5);
+
+    // Roll은 자기 앞축 기준이므로 forward를 바꾸지 않습니다.
+    const auto yaw_roll = TransformUtility::MakeFromRotation(Rot{ Degree<T>(0), Degree<T>(30), Degree<T>(90) });
+    expect_rotated_direction(yaw_roll, Vec3{ 0, 1, 0 }, Vec3{ -1, 0, 0 });
+    expect_rotated_direction(yaw_roll, Vec3{ 1, 0, 0 }, Vec3{ 0, cos30, -sin30 });
+    expect_rotated_direction(yaw_roll, Vec3{ 0, 0, 1 }, Vec3{ 0, sin30, cos30 });
+
+    // Pitch로 들어 올린 뒤 월드 Z 기준으로 Yaw를 적용합니다.
+    const auto yaw_pitch = TransformUtility::MakeFromRotation(Rot{ Degree<T>(30), Degree<T>(0), Degree<T>(90) });
+    expect_rotated_direction(yaw_pitch, Vec3{ 0, 1, 0 }, Vec3{ -cos30, 0, sin30 });
+
+    // 0도·90도가 아니라 sin·cos 항이 모두 남는 각도입니다.
+    // 기대값은 Roll(Y) -> Pitch(X) -> Yaw(Z) 순서로 축마다 따로 회전시켜 계산한 값입니다.
+    const auto generic = TransformUtility::MakeFromRotation(Rot{ Degree<T>(25), Degree<T>(40), Degree<T>(65) });
+    expect_rotated_direction(generic, Vec3{ 0, 1, 0 }, Vec3{
+        static_cast<T>(-0.82139380484326963),
+        static_cast<T>(0.38302222155948906),
+        static_cast<T>(0.42261826174069944)
+    });
+    expect_rotated_direction(generic, Vec3{ 1, 0, 0 }, Vec3{
+        static_cast<T>(0.077542432714012635),
+        static_cast<T>(0.80907789327488611),
+        static_cast<T>(-0.58256341606958528)
+    });
+    expect_rotated_direction(generic, Vec3{ 0, 0, 1 }, Vec3{
+        static_cast<T>(0.56506582669091698),
+        static_cast<T>(0.44574313276314825),
+        static_cast<T>(0.69427204401488385)
+    });
+}
+
+TEST_F(MathMatrix4x4Test, float_MakeFromRotationOrder) { test_make_from_rotation_order<f32>(); }
+TEST_F(MathMatrix4x4Test, double_MakeFromRotationOrder) { test_make_from_rotation_order<f64>(); }
+
+template <typename T>
+void test_make_from_rotation_matches_quaternion()
+{
+    using Rot = RotatorImpl<T>;
+
+    const Rot rotators[] = {
+        Rot{ Degree<T>(0), Degree<T>(30), Degree<T>(90) },
+        Rot{ Degree<T>(30), Degree<T>(0), Degree<T>(90) },
+        Rot{ Degree<T>(20), Degree<T>(35), Degree<T>(50) },
+        Rot{ Degree<T>(-45), Degree<T>(120), Degree<T>(-160) },
+    };
+
+    for (const Rot& rotator : rotators)
+    {
+        SCOPED_TRACE(::testing::Message() << "pitch=" << rotator.pitch.value << " roll=" << rotator.roll.value << " yaw=" << rotator.yaw.value);
+
+        expect_matrix_near(
+            TransformUtility::MakeFromRotation(rotator),
+            TransformUtility::MakeFromRotation(rotator.ToQuaternion()),
+            EPSILON<T> * 100
+        );
+    }
+}
+
+TEST_F(MathMatrix4x4Test, float_MakeFromRotationMatchesQuaternion) { test_make_from_rotation_matches_quaternion<f32>(); }
+TEST_F(MathMatrix4x4Test, double_MakeFromRotationMatchesQuaternion) { test_make_from_rotation_matches_quaternion<f64>(); }
+
+template <typename T>
+void test_make_view_matrix()
+{
+    using Rot = RotatorImpl<T>;
+    using Vec3 = Vector3Impl<T>;
+
+    // 카메라 공간은 오른쪽 +X, 위 +Y이고 카메라는 -Z 방향을 봅니다.
+    const Vec3 eye{ 1, 2, 3 };
+    const Rot camera{ Degree<T>(-30), Degree<T>(0), Degree<T>(50) };
+    const Vec3 forward = camera.GetForwardVector();
+    const auto view = TransformUtility::MakeViewMatrix(eye, eye + forward, Vec3::Up());
+
+    expect_vector3_near(view.TransformPoint(eye), Vec3{ 0, 0, 0 }, EPSILON<T> * 100);
+    expect_vector3_near(view.TransformPoint(eye + forward * static_cast<T>(5)), Vec3{ 0, 0, -5 }, EPSILON<T> * 100);
+    expect_vector3_near(view.TransformPoint(eye + camera.GetRightVector()), Vec3{ 1, 0, 0 }, EPSILON<T> * 100);
+    expect_vector3_near(view.TransformPoint(eye + camera.GetUpVector()), Vec3{ 0, 1, 0 }, EPSILON<T> * 100);
+}
+
+TEST_F(MathMatrix4x4Test, float_MakeViewMatrix) { test_make_view_matrix<f32>(); }
+TEST_F(MathMatrix4x4Test, double_MakeViewMatrix) { test_make_view_matrix<f64>(); }
+
+template <typename T>
+void test_make_perspective_matrix()
+{
+    using Vec4 = Vector4Impl<T>;
+
+    const T near_plane = static_cast<T>(0.5);
+    const T far_plane = 100;
+    const auto projection = TransformUtility::MakePerspectiveMatrix(Radian<T>(Degree<T>(90)), static_cast<T>(2), near_plane, far_plane);
+
+    // 카메라 공간의 점을 클립 공간으로 옮긴 뒤 w로 나눠 NDC를 구합니다.
+    const auto to_ndc = [&projection](T x, T y, T z)
+    {
+        const Vec4 clip = Vec4{ x, y, z, 1 } * projection;
+        return Vector3Impl<T>{ clip.x / clip.w, clip.y / clip.w, clip.z / clip.w };
+    };
+
+    // 깊이는 near가 0, far가 1입니다.
+    EXPECT_NEAR(to_ndc(0, 0, -near_plane).z, 0, EPSILON<T> * 100);
+    EXPECT_NEAR(to_ndc(0, 0, -far_plane).z, 1, EPSILON<T> * 100);
+
+    // FOV 90도, 종횡비 2라서 거리 10에서 화면 위쪽 끝은 y = 10, 오른쪽 끝은 x = 20입니다.
+    EXPECT_NEAR(to_ndc(0, 10, -10).y, 1, EPSILON<T> * 100);
+    EXPECT_NEAR(to_ndc(20, 0, -10).x, 1, EPSILON<T> * 100);
+}
+
+TEST_F(MathMatrix4x4Test, float_MakePerspectiveMatrix) { test_make_perspective_matrix<f32>(); }
+TEST_F(MathMatrix4x4Test, double_MakePerspectiveMatrix) { test_make_perspective_matrix<f64>(); }
+
+template <typename T>
+void test_make_orthographic_matrix()
+{
+    using Vec3 = Vector3Impl<T>;
+    using Vec4 = Vector4Impl<T>;
+
+    // 원점 대칭이 아닌 범위에서도 경계가 NDC -1, 1과 깊이 0, 1로 가야 합니다.
+    const auto projection = TransformUtility::MakeOrthographicMatrix<T>(-4, 6, -2, 3, 1, 11);
+    expect_vector3_near(Vec3{ Vec4{ 6, 3, -11, 1 } * projection }, Vec3{ 1, 1, 1 }, EPSILON<T> * 100);
+    expect_vector3_near(Vec3{ Vec4{ -4, -2, -1, 1 } * projection }, Vec3{ -1, -1, 0 }, EPSILON<T> * 100);
+
+    // 폭·높이를 받는 버전은 원점 대칭 범위입니다.
+    const auto centered = TransformUtility::MakeOrthographicMatrix<T>(8, 4, 1, 11);
+    expect_vector3_near(Vec3{ Vec4{ 4, 2, -1, 1 } * centered }, Vec3{ 1, 1, 0 }, EPSILON<T> * 100);
+    expect_vector3_near(Vec3{ Vec4{ -4, -2, -11, 1 } * centered }, Vec3{ -1, -1, 1 }, EPSILON<T> * 100);
+}
+
+TEST_F(MathMatrix4x4Test, float_MakeOrthographicMatrix) { test_make_orthographic_matrix<f32>(); }
+TEST_F(MathMatrix4x4Test, double_MakeOrthographicMatrix) { test_make_orthographic_matrix<f64>(); }
 
 // AABB Tests
 class MathAABBTest : public ::testing::Test{};
