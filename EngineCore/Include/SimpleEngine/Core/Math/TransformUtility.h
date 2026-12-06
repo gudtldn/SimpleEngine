@@ -62,8 +62,9 @@ struct TransformUtility
             0, 0, 0, 1
         };
 
-        // Rz(yaw) * Rx(pitch) * Ry(roll)
-        return rz * rx * ry;
+        // 행벡터 방식이라 왼쪽부터 적용
+        // Ry(roll) -> Rx(pitch) -> Rz(yaw)
+        return ry * rx * rz;
     }
 
     template <traits::FloatingType T>
@@ -235,9 +236,9 @@ struct TransformUtility
     {
         // Scale 제거: 각 행을 정규화하여 순수 회전 행렬 추출
         const Vector3Impl<T> scale = DecomposeScale(m);
-        const T inv_sx = (scale.x > KINDA_SMALL_NUMBER) ? static_cast<T>(1) / scale.x : static_cast<T>(0);
-        const T inv_sy = (scale.y > KINDA_SMALL_NUMBER) ? static_cast<T>(1) / scale.y : static_cast<T>(0);
-        const T inv_sz = (scale.z > KINDA_SMALL_NUMBER) ? static_cast<T>(1) / scale.z : static_cast<T>(0);
+        const T inv_sx = (Abs(scale.x) > KINDA_SMALL_NUMBER) ? static_cast<T>(1) / scale.x : static_cast<T>(0);
+        const T inv_sy = (Abs(scale.y) > KINDA_SMALL_NUMBER) ? static_cast<T>(1) / scale.y : static_cast<T>(0);
+        const T inv_sz = (Abs(scale.z) > KINDA_SMALL_NUMBER) ? static_cast<T>(1) / scale.z : static_cast<T>(0);
 
         // 정규화된 회전 행렬 (rm = row-major, row-vector convention)
         const T rm00 = m[0, 0] * inv_sx, rm01 = m[0, 1] * inv_sx, rm02 = m[0, 2] * inv_sx;
