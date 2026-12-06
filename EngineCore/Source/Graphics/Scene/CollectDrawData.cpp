@@ -297,7 +297,7 @@ SceneDrawData CollectDrawData(const World& world, ArrayView<const RenderView> vi
 
             // 현재 순회 중인 서브 메시(Section)의 로컬 바운딩 중심점을 가져와서 월드 공간 좌표계로 변환
             const Vector3 local_section_center = section.bounds.GetCenter();
-            const Vector3 world_section_center = global_transform.value.TransformVector(local_section_center);
+            const Vector3 world_section_center = global_transform.value.TransformPoint(local_section_center);
 
             for (usize v = 0; v < views.Len(); ++v)
             {
