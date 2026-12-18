@@ -73,10 +73,11 @@ flowchart TD
 
 `Application::PreInitialize()`가 `Engine` 인스턴스를 생성한다(`std::make_unique<Engine>()`).
 
-`Engine` 생성자에서는 두 가지 작업이 수행된다.
+`Engine` 생성자에서는 세 가지 작업이 수행된다.
 
 - `TypeRegistry::Get().Resolve()`: 리플렉션 Interface Cache 구축
-- VFS 초기화: `*.seproject` 센티넬 파일로 프로젝트 루트를 탐색하고, 부트스트랩으로 `Config://`를 먼저 마운트한 뒤 `Config://EngineConfig.toml`을 파싱해 VFS 마운트 포인트를 로드한다. 파일이 없으면 기본 마운트(`CoreAssets://`, `CoreShader://`, `EditorAssets://`, `EditorShader://`, `Cache://`, `Logs://`)를 적용하고 `EngineConfig.toml`을 자동 생성한다.
+- 설정 초기화: `*.seproject` 센티넬 파일로 프로젝트 루트를 탐색하고, `Config`(엔진 `EngineCore/Config`, 프로젝트 `Config`, 개인 `Saved/Config` 레이어)를 생성해 `Engine::GetConfig()`로 제공한다.
+- VFS 초기화: 기본 마운트(`CoreAssets://`, `CoreShader://`, `EditorAssets://`, `EditorShader://`, `Cache://`, `Logs://`)를 코드에서 고정으로 적용한다.
 
 ### 2.3. Subsystem 인스턴스화 (`RegisterSubsystems`)
 
@@ -93,7 +94,7 @@ SE_REGISTER_SUBSYSTEM(WindowSubsystem)
 - `DependsOn<>()`: `Initialize()` / `Release()` 순서를 결정한다.
 - `UpdateDependsOn<>()`: `IUpdatable`의 PreUpdate / Update / PostUpdate 호출 순서를 결정한다. 미지정 시 다른 `IUpdatable`과의 업데이트 순서가 보장되지 않는다.
 
-`EditorApplication`은 이 단계에서 `EngineConfig.toml`의 `[window]`, `[graphics]`, `[performance]` 설정을 읽어 `SetTargetFps()` / `SetBusyWaitRatio()`로 프레임 정책을 적용하고, `WindowSubsystem::PrepareWindow()`를 호출해 창 크기, 타이틀, Present Mode(VSync 등)를 설정한다.
+`EditorApplication`은 이 단계에서 `Config`에서 `WindowSettings`, `GraphicsSettings`, `PerformanceSettings`를 읽어 `SetTargetFps()` / `SetBusyWaitRatio()`로 프레임 정책을 적용하고, `WindowSubsystem::PrepareWindow()`를 호출해 창 크기, 타이틀, Present Mode(VSync 등)를 설정한다.
 
 ### 2.4. 정렬 및 순차 초기화 (`InitializeEngine`)
 
@@ -117,7 +118,7 @@ Subsystem 초기화 완료 후 앱 레벨 이벤트 핸들러를 연결한다.
 
 ## 3. Main Loop (메인 루프에서 하는 일)
 
-초기화가 끝나면 `MainLoop()`에서 `while (is_running && !quit_requested)` 루프에 진입한다. 매 프레임 세 단계를 순서대로 실행하고, 프레임이 끝나면 목표 프레임 타임(기본 `target_fps = 240`, 에디터는 `EngineConfig.toml`의 `[performance]`에서 덮어씀)까지 남은 시간을 `SDL_Delay` + Busy-wait 혼합 방식으로 대기한다.
+초기화가 끝나면 `MainLoop()`에서 `while (is_running && !quit_requested)` 루프에 진입한다. 매 프레임 세 단계를 순서대로 실행하고, 프레임이 끝나면 목표 프레임 타임(기본 `target_fps = 240`, `Engine.toml`의 `[performance]`에서 덮어씀)까지 남은 시간을 `SDL_Delay` + Busy-wait 혼합 방식으로 대기한다.
 
 ```mermaid
 flowchart TD

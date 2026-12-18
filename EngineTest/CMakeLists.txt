@@ -20,12 +20,6 @@ target_link_libraries(UnitTests PRIVATE
 # 소스 트리에 있는 테스트 데이터(셰이더 픽스처 등)의 기준 경로
 target_compile_definitions(UnitTests PRIVATE SE_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 
-add_custom_command(TARGET UnitTests POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different
-        ${CMAKE_CURRENT_SOURCE_DIR}/Config
-        $<TARGET_FILE_DIR:UnitTests>/Config
-)
-
 
 # 벤치마크 실행 파일 (GBenchmark 전용 main 사용)
 file(GLOB_RECURSE ENGINE_BENCHMARK_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/Source/Benchmark/*.cpp")
@@ -44,9 +38,4 @@ target_link_libraries(Benchmarks PRIVATE
         Editor
 
         benchmark::benchmark_main
-)
-add_custom_command(TARGET Benchmarks POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different
-        ${CMAKE_CURRENT_SOURCE_DIR}/Config
-        $<TARGET_FILE_DIR:Benchmarks>/Config
 )

@@ -130,7 +130,7 @@ private:
     TracyLockable(std::mutex, pending_destroy_mutex);
     Array<PendingDestroyEntry> pending_destroy;
 
-    // === Eviction Configuration === TODO: 여기 EngineConfig.toml로 뺄 수 있을 듯
+    // === Eviction Configuration === TODO: 여기 Config(Engine.toml)로 뺄 수 있을 듯
     u64 memory_budget = std::numeric_limits<u64>::max();
     u64 grace_frames = 2;               // 프레임 유예기간
     u32 max_evictions_per_frame = 32;   // 메모리 부족시 프레임당 최대 제거 수
