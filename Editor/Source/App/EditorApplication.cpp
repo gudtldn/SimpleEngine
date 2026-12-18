@@ -109,12 +109,7 @@ void EditorApplication::RegisterSubsystems()
 
 bool EditorApplication::PostInitialize()
 {
-    if (!Application::PostInitialize())
-    {
-        return false;
-    }
-
-    return true;
+    return Application::PostInitialize();
 }
 
 void EditorApplication::Render()
