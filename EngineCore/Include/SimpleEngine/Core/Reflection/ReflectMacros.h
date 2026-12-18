@@ -16,6 +16,7 @@
 #include <concepts>
 #include <tuple>
 #include <type_traits>
+#include <utility>
 
 
 /** 필드 하나에 어노테이션 값들을 붙입니다. */
@@ -149,7 +150,7 @@ concept TupleHasAnnotation = !traits::IsDisjoint<std::remove_cvref_t<Tuple>, std
 /** enum 값 하나를 이름과 함께 등록합니다. */
 #define SE_ENUM_VALUE(enumerate_name) \
     entries.Push(::se::EnumEntry{ \
-        .value = static_cast<i64>(T::enumerate_name), \
+        .value = static_cast<i64>(std::to_underlying(T::enumerate_name)), \
         .name = #enumerate_name, \
     });
 
