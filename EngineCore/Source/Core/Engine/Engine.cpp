@@ -2,7 +2,7 @@
 
 #include "SimpleEngine/Core/Concurrency/AsyncFileIO.h"
 #include "SimpleEngine/Core/Concurrency/JobSystem.h"
-#include "SimpleEngine/Core/Config/ConfigFile.h"
+#include "SimpleEngine/Core/Config/Config.h"
 #include "SimpleEngine/Core/Container/Array.h"
 #include "SimpleEngine/Core/Container/HashMap.h"
 #include "SimpleEngine/Core/Container/HashSet.h"
@@ -101,35 +101,16 @@ Engine::Engine()
     // 센티넬 파일(*.seproject) 탐색으로 프로젝트 루트 결정
     const Path root_path = Platform::FindProjectRoot();
 
-    // bootstrap: Mount "Config://"
-    vfs.Mount("Config", root_path / "Config");
+    // 설정 레이어별 폴더: 엔진(EngineCore/Config), 프로젝트(Config), 개인(Saved/Config)
+    config = std::make_unique<Config>(root_path / "EngineCore/Config", root_path / "Config", root_path / "Saved/Config");
 
-    // EngineConfig.toml에서 VFS 마운트 포인트 로드
-    if (auto result = ConfigFile::Load("Config://EngineConfig.toml"))
-    {
-        result->VisitSectionEntries("vfs", [&](StringView scheme, StringView relative_path)
-        {
-            vfs.Mount(scheme, root_path / relative_path);
-        });
-    }
-    else
-    {
-        ConsoleLog(
-            ELogLevel::Warning,
-            "Failed to find 'EngineConfig.toml'. Using default VFS mounts and generating a default configuration file: {}", result.Error()
-        );
-
-        // 기본 VFS 마운트
-        vfs.Mount("CoreAssets", root_path / "EngineCore/Assets");
-        vfs.Mount("CoreShader", root_path / "EngineCore/Shaders");
-        vfs.Mount("EditorAssets", root_path / "Editor/Assets");
-        vfs.Mount("EditorShader", root_path / "Editor/Shaders");
-        vfs.Mount("Cache", root_path / "Build/Cache");
-        vfs.Mount("Logs", root_path / "Logs");
-
-        // 기본 EngineConfig.toml 자동 생성
-        GenerateDefaultEngineConfig();
-    }
+    // 기본 VFS 마운트
+    vfs.Mount("CoreAssets", root_path / "EngineCore/Assets");
+    vfs.Mount("CoreShader", root_path / "EngineCore/Shaders");
+    vfs.Mount("EditorAssets", root_path / "Editor/Assets");
+    vfs.Mount("EditorShader", root_path / "Editor/Shaders");
+    vfs.Mount("Cache", root_path / "Saved/Cache");
+    vfs.Mount("Logs", root_path / "Logs");
 
     // 쓰기 대상 스킴의 물리 디렉토리 보장
     vfs.EnsureDirectories({ "Cache", "Logs" });
@@ -162,31 +143,9 @@ u64 Engine::GetFrameCount()
     return Get().frame_count;
 }
 
-void Engine::GenerateDefaultEngineConfig()
+Config& Engine::GetConfig()
 {
-    // Config 디렉토리가 없을 수 있으므로 생성
-    const Path config_dir = Platform::FindProjectRoot() / "Config";
-    if (!config_dir.Exists())
-    {
-        fs::CreateDirectories(config_dir);
-    }
-
-    ConfigFile config;
-    config.SetValue("vfs.CoreAssets", String("EngineCore/Assets"));
-    config.SetValue("vfs.CoreShader", String("EngineCore/Shaders"));
-    config.SetValue("vfs.EditorAssets", String("Editor/Assets"));
-    config.SetValue("vfs.EditorShader", String("Editor/Shaders"));
-    config.SetValue("vfs.Cache", String("Cache"));
-    config.SetValue("vfs.Logs", String("Logs"));
-
-    if (config.Save("Config://EngineConfig.toml"))
-    {
-        ConsoleLog(ELogLevel::Info, "Successfully created default 'EngineConfig.toml'.");
-    }
-    else
-    {
-        ConsoleLog(ELogLevel::Error, "Failed to create default 'EngineConfig.toml'.");
-    }
+    return *Get().config;
 }
 
 void Engine::LoadRegisteredSubsystems()
@@ -300,7 +259,7 @@ void Engine::UpdateFrame(f64 in_delta_time)
 bool Engine::InitializeAllSubsystems()
 {
     ConsoleLog(ELogLevel::Info, "Initializing Subsystems...");
-    for (auto [n, sub_system] : sorted_subsystems | std::views::enumerate)
+    for (const auto& [n, sub_system] : sorted_subsystems | std::views::enumerate)
     {
         if (!sub_system->Initialize())
         {

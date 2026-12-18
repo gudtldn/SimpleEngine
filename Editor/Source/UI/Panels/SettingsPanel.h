@@ -1,7 +1,11 @@
 #pragma once
 
 #include "SimpleEditor/UI/IEditorPanel.h"
-#include "SimpleEditor/Config/EditorSettings.h"
+#include "SimpleEditor/UI/ConsoleSettings.h"
+#include "SimpleEditor/UI/EditorUISettings.h"
+#include "SimpleEngine/App/PerformanceSettings.h"
+#include "SimpleEngine/Core/HAL/WindowSettings.h"
+#include "SimpleEngine/Graphics/GraphicsSettings.h"
 #include "SimpleEngine/Core/Reflection/TypeId.h"
 
 

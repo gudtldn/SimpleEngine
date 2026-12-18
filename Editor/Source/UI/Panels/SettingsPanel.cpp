@@ -2,19 +2,13 @@
 #include "SimpleEditor/UI/PropertyDrawer/PropertyDrawer.h"
 
 #include "SimpleEngine/App/Application.h"
-#include "SimpleEngine/Core/Config/ConfigFile.h"
+#include "SimpleEngine/Core/Config/Config.h"
+#include "SimpleEngine/Core/Engine/Engine.h"
 #include "SimpleEngine/Core/Logging/Logging.h"
 #include "SimpleEngine/Core/Reflection/TypeRegistry.h"
-#include "SimpleEngine/Core/Types/VPath.h"
 
 #include "imgui.h"
 
-
-namespace
-{
-const se::VPath EngineConfigPath = "Config://EngineConfig.toml";
-const se::VPath EditorConfigPath = "Config://EditorConfig.toml";
-} // namespace
 
 namespace se::editor
 {
@@ -145,81 +139,33 @@ void SettingsPanel::DrawContent()
 
 void SettingsPanel::LoadSettings()
 {
-    // Engine 설정 로드
-    if (auto result = ConfigFile::Load(EngineConfigPath))
-    {
-        const ConfigFile& config = result.Value();
-        window_settings = config.GetSection<WindowSettings>("window");
-        performance_settings = config.GetSection<PerformanceSettings>("performance");
-        graphics_settings = config.GetSection<GraphicsSettings>("graphics");
-    }
-    else
-    {
-        ConsoleLog(ELogLevel::Warning, "Engine config not found, using defaults. ({})", result.Error());
-        window_settings = {};
-        performance_settings = {};
-        graphics_settings = {};
-    }
-
-    // Editor 설정 로드
-    if (auto result = ConfigFile::Load(EditorConfigPath))
-    {
-        const ConfigFile& config = result.Value();
-        ui_settings = config.GetSection<EditorUISettings>("ui");
-        console_settings = config.GetSection<ConsoleSettings>("console");
-    }
-    else
-    {
-        ConsoleLog(ELogLevel::Warning, "Editor config not found, using defaults. ({})", result.Error());
-        ui_settings = {};
-        console_settings = {};
-    }
+    // 모든 레이어를 병합한 값을 읽습니다.
+    Config& config = Engine::GetConfig();
+    window_settings = config.Get<WindowSettings>();
+    performance_settings = config.Get<PerformanceSettings>();
+    graphics_settings = config.Get<GraphicsSettings>();
+    ui_settings = config.Get<EditorUISettings>();
+    console_settings = config.Get<ConsoleSettings>();
 
     needs_save = false;
 }
 
 void SettingsPanel::SaveSettings()
 {
+    // 유저 레이어에 기본값과 다른 값만 저장합니다.
+    Config& config = Engine::GetConfig();
     bool saved = true;
+    saved &= config.Save(window_settings);
+    saved &= config.Save(performance_settings);
+    saved &= config.Save(graphics_settings);
+    saved &= config.Save(ui_settings);
+    saved &= config.Save(console_settings);
 
-    // Engine 설정 저장
+    if (!saved)
     {
-        ConfigFile config;
-        if (auto result = ConfigFile::Load(EngineConfigPath))
-        {
-            config = std::move(result).Value();
-        }
-
-        config.SetSection(window_settings, "window");
-        config.SetSection(performance_settings, "performance");
-        config.SetSection(graphics_settings, "graphics");
-
-        if (!config.Save(EngineConfigPath))
-        {
-            ConsoleLog(ELogLevel::Error, "Failed to save engine settings to {}", EngineConfigPath.ToString());
-            saved = false;
-        }
+        ConsoleLog(ELogLevel::Error, "Failed to save some settings.");
     }
-
-    // Editor 설정 저장
-    {
-        ConfigFile config;
-        if (auto result = ConfigFile::Load(EditorConfigPath))
-        {
-            config = std::move(result).Value();
-        }
-
-        config.SetSection(ui_settings, "ui");
-        config.SetSection(console_settings, "console");
-
-        if (!config.Save(EditorConfigPath))
-        {
-            ConsoleLog(ELogLevel::Error, "Failed to save editor settings to {}", EditorConfigPath.ToString());
-            saved = false;
-        }
-    }
-
-    if (saved)
+    else
     {
         ConsoleLog(ELogLevel::Info, "Settings saved.");
         needs_save = false;
