@@ -11,7 +11,6 @@
 #include "SimpleEditor/Asset/Pipeline/Factories/StaticMeshFactory.h"
 #include "SimpleEditor/Asset/Pipeline/Factories/Texture2DFactory.h"
 #include "SimpleEditor/Asset/Pipeline/Translators/AssimpTranslator.h"
-#include "SimpleEditor/Config/EditorSettings.h"
 #include "SimpleEditor/UI/PropertyDrawer/PropertyDrawer.h"
 
 #include "SimpleEngine/Asset/AssetMetadata.h"
@@ -19,7 +18,6 @@
 #include "SimpleEngine/Asset/AssetSubsystem.h"
 #include "SimpleEngine/Asset/DerivedDataCache.h"
 #include "SimpleEngine/Core/Concurrency/JobSystem.h"
-#include "SimpleEngine/Core/Config/ConfigFile.h"
 #include "SimpleEngine/Core/Container/HashSet.h"
 #include "SimpleEngine/Core/FileSystem/FileSystem.h"
 #include "SimpleEngine/Core/FileSystem/VFS.h"
@@ -37,11 +35,17 @@
 
 #include "tracy/Tracy.hpp"
 
+#include <algorithm>
+#include <array>
+
 
 namespace se::editor
 {
 namespace
 {
+/** 에셋을 스캔할 VFS 스킴 목록입니다. */
+constexpr std::array<StringView, 2> SCAN_SCHEMES = { "CoreAssets", "EditorAssets" };
+
 /** D&D Import 후 백그라운드 Cook을 위한 코루틴 함수 */
 JobTask<void> MakeImportCookTask(EditorAssetSubsystem& self, VPath vpath)
 {
@@ -116,25 +120,12 @@ bool EditorAssetSubsystem::Initialize()
     // Registry 스냅샷 복원 시도 (성공 시 Hot Start, 실패 시 Cold Start)
     const bool is_hot_start = LoadRegistrySnapshot();
 
-    // EditorConfig에서 스캔 대상 스킴 목록 로드
-    AssetScanSettings scan_settings;
-    if (auto config_result = ConfigFile::Load("Config://EditorConfig.toml"))
-    {
-        scan_settings = config_result->GetSection<AssetScanSettings>("asset_scan");
-    }
-
-    // 설정된 스킴에 마운트된 디렉토리를 스캔
+    // SCAN_SCHEMES에 마운트된 디렉토리를 스캔
     // found_vpaths를 모든 스캔에 공유하여 스킴간 고아 오탐 방지
-    const HashSet<StringView> scan_schemes = HashSet<StringView>::FromRange(
-        scan_settings.schemes | std::views::transform([](const String& scheme) -> StringView
-        {
-            return scheme;
-        })
-    );
     HashSet<VPath> all_found_vpaths;
     VFS::Get().VisitMounts([&](StringView scheme, const Path& physical_path, i32)
     {
-        if (!scan_schemes.Contains(scheme))
+        if (std::ranges::find(SCAN_SCHEMES, scheme) == SCAN_SCHEMES.end())
         {
             return;
         }

@@ -10,12 +10,13 @@
 #include "Panels/SettingsPanel.h"
 #include "Panels/ViewportPanel.h"
 #include "Panels/WorldResourcePanel.h"
-#include "SimpleEditor/Config/EditorSettings.h"
+#include "SimpleEditor/UI/EditorUISettings.h"
 #include "SimpleEditor/Core/SelectionSubsystem.h"
 
 #include "SimpleEngine/App/Application.h"
 #include "SimpleEngine/Core/Concurrency/JobSystem.h"
-#include "SimpleEngine/Core/Config/ConfigFile.h"
+#include "SimpleEngine/Core/Config/Config.h"
+#include "SimpleEngine/Core/Engine/Engine.h"
 #include "SimpleEngine/Core/FileSystem/FileSystem.h"
 #include "SimpleEngine/Core/FileSystem/VFS.h"
 #include "SimpleEngine/Core/HAL/EventSubsystem.h"
@@ -68,11 +69,7 @@ bool EditorUISubsystem::Initialize()
     ImGui::StyleColorsDark();
 
     // EditorUI 설정 로드
-    EditorUISettings ui_settings;
-    if (auto result = ConfigFile::Load("Config://EditorConfig.toml"))
-    {
-        ui_settings = result->GetSection<EditorUISettings>("ui");
-    }
+    const auto ui_settings = Engine::GetConfig().Get<EditorUISettings>();
 
     // TODO: 나중에 다중모니터 지원하도록 변경
     const f32 main_scale = SDL_GetDisplayContentScale(SDL_GetPrimaryDisplay());

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "SimpleEditor/Config/EditorSettings.h"
+#include "SimpleEditor/UI/ConsoleSettings.h"
 #include "SimpleEditor/UI/IEditorPanel.h"
 #include "SimpleEngine/Core/Container/Array.h"
 #include "SimpleEngine/Core/Container/Deque.h"

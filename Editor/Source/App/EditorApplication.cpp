@@ -3,7 +3,6 @@
 
 #include "Core/Logging/Backend/EditorConsoleBackend.h"
 #include "Graphics/EditorUIPass.h"
-#include "SimpleEditor/Config/EditorSettings.h"
 #include "SimpleEditor/Gizmo/GizmoPass.h"
 #include "SimpleEditor/Gizmo/GizmoPickPass.h"
 #include "SimpleEditor/Gizmo/GizmoSubsystem.h"
@@ -12,6 +11,7 @@
 #include "SimpleEditor/UI/EditorViewportSubsystem.h"
 #include "SimpleEditor/WorldGrid/WorldGridPass.h"
 
+#include "SimpleEngine/App/PerformanceSettings.h"
 #include "SimpleEngine/Asset/AssetPool.h"
 #include "SimpleEngine/Asset/AssetRegistry.h"
 #include "SimpleEngine/Asset/AssetSubsystem.h"
@@ -19,14 +19,17 @@
 #include "SimpleEngine/Asset/Types/MaterialInstance.h"
 #include "SimpleEngine/Asset/Types/MeshTypes.h"
 #include "SimpleEngine/Asset/Types/Texture2D.h"
-#include "SimpleEngine/Core/Config/ConfigFile.h"
+#include "SimpleEngine/Core/Config/Config.h"
 #include "SimpleEngine/Core/Engine/Engine.h"
+#include "SimpleEngine/Core/HAL/WindowSettings.h"
 #include "SimpleEngine/Core/HAL/WindowSubsystem.h"
-#include "SimpleEngine/Core/Types/VPath.h"
+#include "SimpleEngine/Core/Logging/LogBackendManager.h"
+#include "SimpleEngine/Core/Logging/Logging.h"
 #include "SimpleEngine/Debug/DebugDrawSubsystem.h"
+#include "SimpleEngine/ECS/EntitySubsystem.h"
 #include "SimpleEngine/ECS/Components/GlobalTransformComponent.h"
 #include "SimpleEngine/ECS/Components/StaticMeshComponent.h"
-#include "SimpleEngine/ECS/EntitySubsystem.h"
+#include "SimpleEngine/Graphics/GraphicsSettings.h"
 #include "SimpleEngine/Graphics/MeshPrimitives.h"
 #include "SimpleEngine/Graphics/RenderSubsystem.h"
 #include "SimpleEngine/Graphics/RenderPass/DebugLinePass.h"
@@ -63,24 +66,11 @@ void EditorApplication::RegisterSubsystems()
     // Window 초기화
     if (WindowSubsystem* window_subsystem = se::GetSubsystem<WindowSubsystem>())
     {
-        const VPath config_path = "Config://EngineConfig.toml";
-
-        // ConfigFile로 설정 로드 (파일이 없으면 기본값 사용)
-        WindowSettings window_settings;
-        GraphicsSettings graphics_settings;
-        PerformanceSettings performance_settings;
-
-        if (auto result = ConfigFile::Load(config_path))
-        {
-            const ConfigFile& config = result.Value();
-            window_settings = config.GetSection<WindowSettings>("window");
-            graphics_settings = config.GetSection<GraphicsSettings>("graphics");
-            performance_settings = config.GetSection<PerformanceSettings>("performance");
-        }
-        else
-        {
-            ConsoleLog(ELogLevel::Warning, "Config file not found, using defaults: {}", result.Error());
-        }
+        // 엔진이 소유한 Config에서 설정 로드 (파일이 없으면 기본값 사용)
+        Config& config = Engine::GetConfig();
+        const auto window_settings = config.Get<WindowSettings>();
+        const auto graphics_settings = config.Get<GraphicsSettings>();
+        const auto performance_settings = config.Get<PerformanceSettings>();
 
         // Performance 설정 즉시 적용
         SetTargetFps(performance_settings.target_fps);

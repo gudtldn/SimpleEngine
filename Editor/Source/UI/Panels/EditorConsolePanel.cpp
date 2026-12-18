@@ -1,11 +1,11 @@
 #include "UI/Panels/EditorConsolePanel.h"
 
 #include "Core/Logging/Backend/EditorConsoleBackend.h"
-#include "SimpleEngine/Core/Config/ConfigFile.h"
+#include "SimpleEngine/Core/Config/Config.h"
+#include "SimpleEngine/Core/Engine/Engine.h"
 #include "SimpleEngine/Core/Container/StringView.h"
 #include "SimpleEngine/Core/Logging/LogBackendManager.h"
 #include "SimpleEngine/Core/Logging/Logging.h"
-#include "SimpleEngine/Core/Types/VPath.h"
 #include "SimpleEngine/Utility/Debug.h"
 
 #include "imgui.h"
@@ -211,11 +211,7 @@ void EditorConsolePanel::DrawContent()
 
 void EditorConsolePanel::LoadSettings()
 {
-    const VPath config_path = "Config://EditorConfig.toml";
-    if (auto result = ConfigFile::Load(config_path))
-    {
-        settings = result->GetSection<ConsoleSettings>("console");
-    }
+    settings = Engine::GetConfig().Get<ConsoleSettings>();
 
     // Backend에 max_log_lines 반영
     if (EditorConsoleBackend* backend = LogBackendManager::Get().GetBackend<EditorConsoleBackend>())
@@ -226,14 +222,7 @@ void EditorConsolePanel::LoadSettings()
 
 void EditorConsolePanel::SaveSettings()
 {
-    const VPath config_path = "Config://EditorConfig.toml";
-    ConfigFile config;
-    if (auto result = ConfigFile::Load(config_path))
-    {
-        config = std::move(result).Value();
-    }
-    config.SetSection(settings, "console");
-    std::ignore = config.Save(config_path);
+    std::ignore = Engine::GetConfig().Save(settings);
 }
 
 void EditorConsolePanel::RefreshFilterList(const Deque<se::LogEntry>& logs)

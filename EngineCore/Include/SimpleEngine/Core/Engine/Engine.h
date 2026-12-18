@@ -12,6 +12,7 @@ namespace se
 {
 // forward declaration
 class AsyncFileIO;
+class Config;
 class IUpdatable;
 class JobSystem;
 class SubsystemBase;
@@ -43,8 +44,8 @@ public:
     /** Engine의 현재 프레임 카운트를 반환합니다. */
     [[nodiscard]] static u64 GetFrameCount();
 
-    /** EngineConfig.toml이 없을 때 기본 설정 파일을 생성합니다. */
-    static void GenerateDefaultEngineConfig();
+    /** 엔진이 소유한 설정(Config)을 반환합니다. */
+    [[nodiscard]] static Config& GetConfig();
 
 public:
     /**
@@ -113,6 +114,9 @@ private:
 
     // Update가 필요한 Subsystem 목록
     Array<UpdatableEntry> updatable_systems;
+
+    // 엔진, 프로젝트, 개인 레이어를 병합해 제공하는 설정
+    std::unique_ptr<Config> config;
 
     // JobSystem의 싱글톤 Instance를 Engine에서 관리하기 위한 포인터
     std::unique_ptr<JobSystem> job_system;
