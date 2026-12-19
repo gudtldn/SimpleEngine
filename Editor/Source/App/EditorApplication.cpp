@@ -48,7 +48,7 @@ EditorApplication::EditorApplication()
 {
 }
 
-void EditorApplication::Startup(const String& cmd_line)
+void EditorApplication::Startup(const String& cmd_line, const Path& project_file)
 {
     {
         LogBackendManager& manager = LogBackendManager::Get();
@@ -56,7 +56,7 @@ void EditorApplication::Startup(const String& cmd_line)
         manager.AddBackend<EditorConsoleBackend>();
     }
 
-    Application::Startup(cmd_line);
+    Application::Startup(cmd_line, project_file);
 }
 
 void EditorApplication::RegisterSubsystems()

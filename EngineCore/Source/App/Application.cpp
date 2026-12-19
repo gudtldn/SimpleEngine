@@ -4,6 +4,7 @@
 #include "SimpleEngine/Core/Engine/Engine.h"
 #include "SimpleEngine/Core/HAL/CpuFeature.h"
 #include "SimpleEngine/Core/HAL/EventSubsystem.h"
+#include "SimpleEngine/Core/HAL/Platform.h"
 #include "SimpleEngine/Core/HAL/WindowSubsystem.h"
 #include "SimpleEngine/Core/Input/InputSubsystem.h"
 #include "SimpleEngine/Core/Logging/LogBackendManager.h"
@@ -49,12 +50,12 @@ Application& Application::Get()
     return *instance;
 }
 
-void Application::Startup(const wchar_t* cmd_line)
+void Application::Startup(const wchar_t* cmd_line, const Path& project_file)
 {
-    Startup(str::ToString(cmd_line));
+    Startup(str::ToString(cmd_line), project_file);
 }
 
-void Application::Startup(const String& cmd_line)
+void Application::Startup(const String& cmd_line, const Path& project_file)
 {
     Platform::SetCurrentThreadName("Main Thread");
 
@@ -69,8 +70,18 @@ void Application::Startup(const String& cmd_line)
         LogBackendManager& manager = LogBackendManager::Get();
 
         manager.AddBackend<ConsoleBackend>();
-        manager.AddBackend<FileBackend>();
     }
+
+    // 프로젝트 루트를 정하지 못하면 시작하지 않습니다.
+    project_file_path = project_file;
+    const Optional<Path> project_root = Platform::ResolveProjectRoot(project_file_path);
+    if (!project_root.HasValue())
+    {
+        ConsoleLog(ELogLevel::Error, "Invalid project file: '{}'. Use --project <path to .seproject>.", project_file_path);
+        return;
+    }
+
+    LogBackendManager::Get().AddBackend<FileBackend>(*project_root / "Logs/latest.log");
 
     ConsoleLog(ELogLevel::Info, "startup, cmd: {}", cmd_line);
 
@@ -189,7 +200,7 @@ void Application::MainLoop()
 
 bool Application::PreInitialize()
 {
-    engine_instance = std::make_unique<Engine>();
+    engine_instance = std::make_unique<Engine>(project_file_path);
     if (engine_instance == nullptr)
     {
         ConsoleLog(ELogLevel::Error, "Failed to create engine instance!");
