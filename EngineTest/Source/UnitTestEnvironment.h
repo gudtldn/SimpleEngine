@@ -17,7 +17,8 @@ public:
         se::VFS::Get().Mount("Config", se::fs::Absolute("Config"));
 
         // Engine 생성자가 내부적으로 instance 포인터를 설정하고 VFS를 초기화합니다.
-        engine = std::make_unique<se::Engine>();
+        // 소스 트리의 프로젝트 파일을 루트로 사용합니다.
+        engine = std::make_unique<se::Engine>(se::Path(SE_TEST_SOURCE_DIR) / "SimpleEngine.seproject");
     }
 
     virtual void TearDown() override
