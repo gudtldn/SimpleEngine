@@ -55,6 +55,17 @@ struct SE_CORE_API Platform
     [[nodiscard]] static Path GetExecutableDirectory();
 
     /**
+     * 프로젝트 파일(.seproject) 경로로 프로젝트 루트 디렉토리를 정합니다.
+     *
+     * 출시 빌드(SE_BUILD_RELEASE)에서는 project_file을 무시하고 실행 파일 디렉토리를 루트로 씁니다.
+     * 그 외 빌드에서는 project_file이 실제 파일이어야 하며, 그 파일이 있는 디렉토리가 루트입니다.
+     *
+     * @param project_file 프로젝트 파일 경로
+     * @return 프로젝트 루트 디렉토리의 절대 경로. 개발 빌드에서 파일이 없으면 값이 없습니다.
+     */
+    [[nodiscard]] static Optional<Path> ResolveProjectRoot(const Path& project_file);
+
+    /**
      * 프로젝트 루트 디렉토리를 탐색합니다.
      *
      * 실행 파일 위치에서 상위 디렉토리를 순회하며 *.seproject 센티넬 파일을 찾습니다.

@@ -3,6 +3,7 @@
 #include "SimpleEngine/Core/Container/Array.h"
 #include "SimpleEngine/Core/Container/HashMap.h"
 #include "SimpleEngine/Core/Reflection/TypeId.h"
+#include "SimpleEngine/Core/Types/Path.h"
 
 #include <concepts>
 #include <memory>
@@ -24,7 +25,10 @@ class SubsystemBase;
 class SE_CORE_API Engine
 {
 public:
-    Engine();
+    /**
+     * @param project_file 프로젝트 파일(.seproject) 경로. 출시 빌드에서는 무시되고 실행 파일 디렉토리가 루트입니다.
+     */
+    explicit Engine(const Path& project_file);
     ~Engine();
 
     Engine(const Engine&) = delete;
@@ -46,6 +50,9 @@ public:
 
     /** 엔진이 소유한 설정(Config)을 반환합니다. */
     [[nodiscard]] static Config& GetConfig();
+
+    /** 프로젝트 루트 디렉토리를 반환합니다. */
+    [[nodiscard]] static const Path& GetProjectRoot();
 
 public:
     /**
@@ -114,6 +121,9 @@ private:
 
     // Update가 필요한 Subsystem 목록
     Array<UpdatableEntry> updatable_systems;
+
+    // 프로젝트 루트 디렉토리
+    Path project_root;
 
     // 엔진, 프로젝트, 개인 레이어를 병합해 제공하는 설정
     std::unique_ptr<Config> config;
