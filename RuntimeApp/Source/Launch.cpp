@@ -22,11 +22,11 @@ public:
 int main(int argc, char* argv[])
 {
     // TODO: Runtime Logic 작성
-    // 개발 빌드는 --project 인자가 필수입니다. (EditorApp/Source/Launch.cpp 참고)
-    // const auto project_file = se::FindProjectFileArg(argc, argv);
 
     // static RuntimeApplication app;
     // SDL_SetAppMetadata("SimpleEngine_Runtime", "0.1.0", "com.runtime.simpleengine");
+
+    // const auto project_file = se::FindProjectFileArg(argc, argv);
     // app.Startup(project_file);
     // app.Shutdown();
 

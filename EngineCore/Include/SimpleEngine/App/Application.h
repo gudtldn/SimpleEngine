@@ -42,8 +42,8 @@ public:
     /**
      * 애플리케이션을 시작하고 메인 루프를 실행합니다.
      *
-     * @param project_file 프로젝트 파일(.seproject) 경로. 출시 빌드에서는 무시되고,
-     *                     개발 빌드에서 값이 없거나 파일이 아니면 시작하지 않습니다.
+     * @param project_file 프로젝트 파일(.seproject) 경로
+     * @note 출시 빌드에서는 무시되고, 개발 빌드에서 값이 없거나 파일이 아니면 시작하지 않습니다.
      */
     virtual void Startup(const Optional<Path>& project_file);
 
