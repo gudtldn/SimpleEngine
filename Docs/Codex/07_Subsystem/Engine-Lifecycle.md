@@ -76,7 +76,7 @@ flowchart TD
 `Engine` 생성자에서는 세 가지 작업이 수행된다.
 
 - `TypeRegistry::Get().Resolve()`: 리플렉션 Interface Cache 구축
-- 설정 초기화: `*.seproject` 센티넬 파일로 프로젝트 루트를 탐색하고, `Config`(엔진 `EngineCore/Config`, 프로젝트 `Config`, 개인 `Saved/Config` 레이어)를 생성해 `Engine::GetConfig()`로 제공한다.
+- 설정 초기화: `--project`로 받은 `.seproject` 파일의 폴더(출시 빌드는 실행 파일 폴더)를 프로젝트 루트로 쓰고, `Config`(엔진 `EngineCore/Config`, 프로젝트 `Config`, 개인 `Saved/Config` 레이어)를 생성해 `Engine::GetConfig()`로 제공한다.
 - VFS 초기화: 기본 마운트(`CoreAssets://`, `CoreShader://`, `EditorAssets://`, `EditorShader://`, `Cache://`, `Logs://`)를 코드에서 고정으로 적용한다.
 
 ### 2.3. Subsystem 인스턴스화 (`RegisterSubsystems`)
