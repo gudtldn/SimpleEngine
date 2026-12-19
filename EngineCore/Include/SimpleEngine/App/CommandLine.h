@@ -22,9 +22,9 @@ namespace se
  * 명령줄에서 프로젝트 파일(.seproject) 경로를 찾습니다. (--project)
  *
  * 출시 빌드(SE_BUILD_RELEASE)에서는 프로젝트 파일 없이 실행 파일 디렉토리가 루트이므로
- * 명령줄을 읽지 않고 빈 경로를 반환합니다.
+ * 명령줄을 읽지 않고 값이 없는 Optional을 반환합니다.
  *
- * @return 프로젝트 파일 경로. 개발 빌드에서 --project가 없으면 값이 없습니다.
+ * @return 프로젝트 파일 경로. --project가 없거나 출시 빌드이면 값이 없습니다.
  */
 [[nodiscard]] SE_CORE_API Optional<Path> FindProjectFileArg(int argc, char* argv[]);
 } // namespace se

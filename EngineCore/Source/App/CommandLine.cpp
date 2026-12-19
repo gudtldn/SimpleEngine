@@ -33,7 +33,7 @@ Optional<Path> FindProjectFileArg(int argc, char* argv[])
 {
     if constexpr (SE_BUILD_RELEASE)
     {
-        return Path();
+        return NullOpt;
     }
     else
     {

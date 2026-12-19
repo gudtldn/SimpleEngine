@@ -50,12 +50,7 @@ Application& Application::Get()
     return *instance;
 }
 
-void Application::Startup(const wchar_t* cmd_line, const Path& project_file)
-{
-    Startup(str::ToString(cmd_line), project_file);
-}
-
-void Application::Startup(const String& cmd_line, const Path& project_file)
+void Application::Startup(const Optional<Path>& project_file)
 {
     Platform::SetCurrentThreadName("Main Thread");
 
@@ -73,7 +68,7 @@ void Application::Startup(const String& cmd_line, const Path& project_file)
     }
 
     // 프로젝트 루트를 정하지 못하면 시작하지 않습니다.
-    project_file_path = project_file;
+    project_file_path = project_file.ValueOr(Path());
     const Optional<Path> project_root = Platform::ResolveProjectRoot(project_file_path);
     if (!project_root.HasValue())
     {
@@ -83,7 +78,7 @@ void Application::Startup(const String& cmd_line, const Path& project_file)
 
     LogBackendManager::Get().AddBackend<FileBackend>(*project_root / "Logs/latest.log");
 
-    ConsoleLog(ELogLevel::Info, "startup, cmd: {}", cmd_line);
+    ConsoleLog(ELogLevel::Info, "startup");
 
     {
         using PairType = std::pair<bool, String>;

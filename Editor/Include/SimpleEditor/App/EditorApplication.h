@@ -16,7 +16,7 @@ class SE_EDITOR_API EditorApplication : public se::Application
 public:
     EditorApplication();
 
-    virtual void Startup(const String& cmd_line, const Path& project_file) override;
+    virtual void Startup(const Optional<Path>& project_file) override;
 
 protected:
     virtual void RegisterSubsystems() override;
