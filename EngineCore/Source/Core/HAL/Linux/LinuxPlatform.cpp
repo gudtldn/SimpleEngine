@@ -14,14 +14,14 @@
 #include <unistd.h>
 
 
-namespace se
+namespace se::platform
 {
-void Platform::SetCurrentThreadName(const String& name)
+void SetCurrentThreadName(const String& name)
 {
     pthread_setname_np(pthread_self(), name.CStr());
 }
 
-String Platform::GetCurrentThreadName()
+String GetCurrentThreadName()
 {
     char thread_name[16] = { 0 };
     if (pthread_getname_np(pthread_self(), thread_name, sizeof(thread_name)) == 0)
@@ -32,7 +32,7 @@ String Platform::GetCurrentThreadName()
     return {};
 }
 
-void Platform::RevealInExplorer(const Path& path)
+void RevealInExplorer(const Path& path)
 {
     if (!path.Exists())
     {
@@ -48,7 +48,7 @@ void Platform::RevealInExplorer(const Path& path)
     }
 }
 
-void Platform::SetThreadNameImpl(void* native_handle, const String& name)
+void detail::SetThreadNameImpl(void* native_handle, const String& name)
 {
     SE_ASSERT_RELEASE(name.Len() <= 16);
 
@@ -56,7 +56,7 @@ void Platform::SetThreadNameImpl(void* native_handle, const String& name)
     pthread_setname_np(handle, name.CStr());
 }
 
-String Platform::GetThreadNameImpl(void* native_handle)
+String detail::GetThreadNameImpl(void* native_handle)
 {
     char thread_name[16] = { 0 };
     pthread_t handle = static_cast<pthread_t>(reinterpret_cast<uintptr_t>(native_handle));
@@ -68,5 +68,5 @@ String Platform::GetThreadNameImpl(void* native_handle)
     }
     return {};
 }
-} // namespace se
+} // namespace se::platform
 #endif

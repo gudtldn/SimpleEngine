@@ -340,7 +340,7 @@ ShaderCompiler::ShaderCompiler()
     }
 
     // Slang은 DXIL 생성을 DXC(dxcompiler.dll, 서명용 dxil.dll)에 맡기므로, 실행 파일 폴더에서 찾도록 지정합니다.
-    const Path dxc_directory = Platform::GetExecutableDirectory();
+    const Path dxc_directory = platform::GetExecutableDirectory();
     impl->global_session->setDownstreamCompilerPath(SLANG_PASS_THROUGH_DXC, dxc_directory.CStr());
 
     impl->toolchain_identity = String::Format(

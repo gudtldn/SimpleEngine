@@ -238,12 +238,12 @@ void EditorViewportSubsystem::Update(f64 delta_time)
             state.render_view.camera_pos = camera.position;
 
             // VP 행렬 설정
-            state.render_view.view_matrix = TransformUtility::MakeViewMatrix(
+            state.render_view.view_matrix = transform_utility::MakeViewMatrix(
                 camera.position,
                 camera.position + forward_dir,
                 view_up
             );
-            state.render_view.projection_matrix = TransformUtility::MakePerspectiveMatrix(
+            state.render_view.projection_matrix = transform_utility::MakePerspectiveMatrix(
                 Radian{ camera.fov_y },
                 aspect,
                 camera.near_plane,
@@ -261,14 +261,14 @@ void EditorViewportSubsystem::Update(f64 delta_time)
             state.render_view.camera_pos = ortho_eye;
 
             // VP 행렬 설정
-            state.render_view.view_matrix = TransformUtility::MakeViewMatrix(
+            state.render_view.view_matrix = transform_utility::MakeViewMatrix(
                 ortho_eye,
                 ortho_eye + forward_dir,
                 view_up
             );
 
             const f64 ortho_height = camera.ortho_width / aspect;
-            state.render_view.projection_matrix = TransformUtility::MakeOrthographicMatrix(
+            state.render_view.projection_matrix = transform_utility::MakeOrthographicMatrix(
                 camera.ortho_width,
                 ortho_height,
                 camera.near_plane,

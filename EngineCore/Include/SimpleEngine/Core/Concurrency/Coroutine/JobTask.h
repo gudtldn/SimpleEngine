@@ -171,8 +171,8 @@ public:
     }
 
     // JobAllocator를 사용하여 메모리 할당
-    void* operator new(usize size) { return JobAllocator::Allocate(size); }
-    void operator delete(void* ptr, usize) { JobAllocator::Free(ptr); }
+    void* operator new(usize size) { return job_allocator::Allocate(size); }
+    void operator delete(void* ptr, usize) { job_allocator::Free(ptr); }
 
 public:
     /** 이 코루틴이 완료된 후 재개할 부모 코루틴 핸들 */

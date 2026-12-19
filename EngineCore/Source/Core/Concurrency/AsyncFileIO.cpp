@@ -43,8 +43,8 @@ struct IORequestContext
     IOResult* result_storage = nullptr;
 
     // JobAllocator 기반 메모리 할당
-    void* operator new(usize size) { return JobAllocator::Allocate(size); }
-    void operator delete(void* ptr) { JobAllocator::Free(ptr); }
+    void* operator new(usize size) { return job_allocator::Allocate(size); }
+    void operator delete(void* ptr) { job_allocator::Free(ptr); }
 };
 
 
@@ -213,7 +213,7 @@ JobTask<IOResult> AsyncFileIO::ReadFileAsync(const Path& path)
 
 void AsyncFileIO::PollerLoop(const std::stop_token& stoken)
 {
-    Platform::SetCurrentThreadName("AsyncIO Poller");
+    platform::SetCurrentThreadName("AsyncIO Poller");
 
     while (true)
     {

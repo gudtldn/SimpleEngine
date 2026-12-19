@@ -99,7 +99,7 @@ Engine::Engine(const Path& project_file)
     VFS& vfs = VFS::Get();
 
     // 프로젝트 파일 경로로 프로젝트 루트 결정
-    auto resolved_root = Platform::ResolveProjectRoot(project_file);
+    auto resolved_root = platform::ResolveProjectRoot(project_file);
     SE_ASSERT(resolved_root.HasValue(), "Invalid project file: {}", project_file);
     project_root = std::move(resolved_root).Value();
     const Path& root_path = project_root;
@@ -220,7 +220,7 @@ void Engine::Release()
 
     async_io_service.reset();
     job_system.reset();
-    JobAllocator::Shutdown();
+    job_allocator::Shutdown();
 
     SDL_Quit();
 }

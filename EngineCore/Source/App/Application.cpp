@@ -2,7 +2,7 @@
 
 #include "SimpleEngine/Asset/AssetSubsystem.h"
 #include "SimpleEngine/Core/Engine/Engine.h"
-#include "SimpleEngine/Core/HAL/CpuFeature.h"
+#include "SimpleEngine/Core/HAL/CpuInfo.h"
 #include "SimpleEngine/Core/HAL/EventSubsystem.h"
 #include "SimpleEngine/Core/HAL/Platform.h"
 #include "SimpleEngine/Core/HAL/WindowSubsystem.h"
@@ -51,7 +51,7 @@ Application& Application::Get()
 
 void Application::Startup(const Optional<Path>& project_file)
 {
-    Platform::SetCurrentThreadName("Main Thread");
+    platform::SetCurrentThreadName("Main Thread");
 
     // add log backends
     {
@@ -62,7 +62,7 @@ void Application::Startup(const Optional<Path>& project_file)
 
     // 프로젝트 루트를 정하지 못하면 시작하지 않습니다.
     project_file_path = project_file.ValueOr(Path());
-    const auto project_root = Platform::ResolveProjectRoot(project_file_path);
+    const auto project_root = platform::ResolveProjectRoot(project_file_path);
     if (!project_root.HasValue())
     {
         ConsoleLog(ELogLevel::Error, "Invalid project file: '{}'. Use --project <path to .seproject>.", project_file_path);
@@ -77,18 +77,18 @@ void Application::Startup(const Optional<Path>& project_file)
         using PairType = std::pair<bool, String>;
 
         Array<PairType> features{
-            { CpuFeature::HasSSE(), "SSE" },
-            { CpuFeature::HasSSE2(), "SSE2" },
-            { CpuFeature::HasSSE3(), "SSE3" },
-            { CpuFeature::HasSSSE3(), "SSSE3" },
-            { CpuFeature::HasSSE4_1(), "SSE4.1" },
-            { CpuFeature::HasSSE4_2(), "SSE4.2" },
-            { CpuFeature::HasFMA3(), "FMA3" },
-            { CpuFeature::HasFMA4(), "FMA4" },
-            { CpuFeature::HasAVX(), "AVX" },
-            { CpuFeature::HasAVX2(), "AVX2" },
-            { CpuFeature::HasAVX512F(), "AVX512F" },
-            { CpuFeature::HasNEON(), "NEON" },
+            { cpu_info::HasSSE(), "SSE" },
+            { cpu_info::HasSSE2(), "SSE2" },
+            { cpu_info::HasSSE3(), "SSE3" },
+            { cpu_info::HasSSSE3(), "SSSE3" },
+            { cpu_info::HasSSE4_1(), "SSE4.1" },
+            { cpu_info::HasSSE4_2(), "SSE4.2" },
+            { cpu_info::HasFMA3(), "FMA3" },
+            { cpu_info::HasFMA4(), "FMA4" },
+            { cpu_info::HasAVX(), "AVX" },
+            { cpu_info::HasAVX2(), "AVX2" },
+            { cpu_info::HasAVX512F(), "AVX512F" },
+            { cpu_info::HasNEON(), "NEON" },
         };
 
         auto on_view = features
@@ -104,7 +104,7 @@ void Application::Startup(const Optional<Path>& project_file)
         ConsoleLog(ELogLevel::Debug, "- Off: {}", str::Join(off_view, ", "));
     }
 
-    CpuFeature::ValidateSimdSupport();
+    cpu_info::ValidateSimdSupport();
 
     RETURN_IF_FAILED(PreInitialize());
     RegisterSubsystems();

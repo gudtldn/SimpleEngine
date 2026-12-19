@@ -352,7 +352,7 @@ void AssetsBrowserPanel::DrawDirectoryContextMenu(const Path& path)
     if (ImGui::MenuItem("Show in Explorer"))
     {
         ConsoleLog(ELogLevel::Info, "Show in Explorer: {}", path);
-        Platform::RevealInExplorer(path);
+        platform::RevealInExplorer(path);
     }
 }
 
@@ -396,7 +396,7 @@ void AssetsBrowserPanel::DrawFileContextMenu(const Path& path)
     if (ImGui::MenuItem("Show in Explorer"))
     {
         ConsoleLog(ELogLevel::Info, "Show in Explorer: {}", path);
-        Platform::RevealInExplorer(path);
+        platform::RevealInExplorer(path);
     }
 }
 

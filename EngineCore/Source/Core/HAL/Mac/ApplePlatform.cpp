@@ -12,15 +12,15 @@
 #include <string_view>
 
 
-namespace se
+namespace se::platform
 {
-void Platform::SetCurrentThreadName(const String& name)
+void SetCurrentThreadName(const String& name)
 {
     // The pthread_setname_np on macOS/BSD sets the name of the calling thread.
     pthread_setname_np(name.CStr());
 }
 
-String Platform::GetCurrentThreadName()
+String GetCurrentThreadName()
 {
     char thread_name[64] = {};
     if (pthread_getname_np(pthread_self(), thread_name, sizeof(thread_name)) == 0)
@@ -31,7 +31,7 @@ String Platform::GetCurrentThreadName()
     return {};
 }
 
-void Platform::RevealInExplorer(const Path& path)
+void RevealInExplorer(const Path& path)
 {
     if (!path.Exists())
     {
@@ -45,13 +45,13 @@ void Platform::RevealInExplorer(const Path& path)
     std::system(command.CStr());
 }
 
-void Platform::SetThreadNameImpl([[maybe_unused]] void* native_handle, [[maybe_unused]] const String& name)
+void detail::SetThreadNameImpl([[maybe_unused]] void* native_handle, [[maybe_unused]] const String& name)
 {
     // macOS does not support setting the name of another thread by its handle.
     // This function is a no-op on this platform.
 }
 
-String Platform::GetThreadNameImpl(void* native_handle)
+String detail::GetThreadNameImpl(void* native_handle)
 {
     char thread_name[64] = {};
     pthread_t handle = reinterpret_cast<pthread_t>(native_handle);
@@ -63,5 +63,5 @@ String Platform::GetThreadNameImpl(void* native_handle)
     }
     return {};
 }
-} // namespace se
+} // namespace se::platform
 #endif

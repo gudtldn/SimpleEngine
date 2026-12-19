@@ -113,12 +113,12 @@ Optional<UniqueFunction<void()>> JobCounter::AddWaiter(UniqueFunction<void()>&& 
 
 void* JobCounter::WaiterNode::operator new(usize size)
 {
-    return JobAllocator::Allocate(size);
+    return job_allocator::Allocate(size);
 }
 
 void JobCounter::WaiterNode::operator delete(void* ptr)
 {
-    JobAllocator::Free(ptr);
+    job_allocator::Free(ptr);
 }
 
 JobCounter::WaiterNode* JobCounter::CompletedSentinel()

@@ -41,7 +41,7 @@ void PropagateToChildren(
 
         if (needs_update)
         {
-            global.value = TransformUtility::MakeModelMatrix(
+            global.value = transform_utility::MakeModelMatrix(
                 local.position,
                 local.rotation,
                 local.scale
@@ -68,7 +68,7 @@ void PropagateTransforms(
 
         if (was_dirty)
         {
-            global.value = TransformUtility::MakeModelMatrix(local.position, local.rotation, local.scale);
+            global.value = transform_utility::MakeModelMatrix(local.position, local.rotation, local.scale);
             local.dirty = false;
         }
 

@@ -22,7 +22,7 @@ struct LogLevelAndLocation
     LogLevelAndLocation(
         ELogLevel in_level,
         const std::source_location& in_location = std::source_location::current(),
-        se::String in_thread_name = se::Platform::GetCurrentThreadName()
+        se::String in_thread_name = se::platform::GetCurrentThreadName()
     )
         : level(in_level)
         , location(in_location)

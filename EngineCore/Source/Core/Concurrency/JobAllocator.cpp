@@ -231,8 +231,9 @@ bool StealFromGlobal(usize in_class_index)
     }
 } // namespace
 
-
-void* JobAllocator::Allocate(usize in_size)
+namespace job_allocator
+{
+void* Allocate(usize in_size)
 {
     const usize class_index = FindSizeClass(in_size);
     if (class_index >= NUM_SIZE_CLASSES)
@@ -261,7 +262,7 @@ void* JobAllocator::Allocate(usize in_size)
     return node;
 }
 
-void JobAllocator::Free(void* in_ptr)
+void Free(void* in_ptr)
 {
     if (in_ptr == nullptr)
     {
@@ -296,9 +297,9 @@ void JobAllocator::Free(void* in_ptr)
     }
 }
 
-void JobAllocator::Shutdown()
+void Shutdown()
 {
-    SE_ASSERT(!JobSystem::IsInitialized(), "JobAllocator::Shutdown must run after JobSystem destruction.");
+    SE_ASSERT(!JobSystem::IsInitialized(), "job_allocator::Shutdown must run after JobSystem destruction.");
 
     // 현재 스레드의 TLS 캐시를 먼저 초기화 (댕글링 포인터 방지)
     ThreadCache& cache = GetThreadCache();
@@ -329,4 +330,5 @@ void JobAllocator::Shutdown()
         }
     }
 }
+} // namespace job_allocator
 } // namespace se

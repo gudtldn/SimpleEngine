@@ -91,11 +91,11 @@ bool MpscTaskLinkedQueue::IsEmpty() const
 
 void* MpscTaskLinkedQueue::Node::operator new(usize size)
 {
-    return JobAllocator::Allocate(size);
+    return job_allocator::Allocate(size);
 }
 
 void MpscTaskLinkedQueue::Node::operator delete(void* ptr)
 {
-    JobAllocator::Free(ptr);
+    job_allocator::Free(ptr);
 }
 } // namespace se

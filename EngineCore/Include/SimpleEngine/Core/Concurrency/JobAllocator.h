@@ -24,30 +24,29 @@ namespace se
  * 2) 호출 스레드의 TLS 캐시에 Push (무경합)
  * 3) TLS 캐시가 한도(MAX_CACHED_BLOCKS)를 초과하면, 절반을 떼어내어 Global Pool로 반환 (메모리 밸런싱 및 누수 방지)
  */
-class SE_CORE_API JobAllocator
+namespace job_allocator
 {
-public:
-    /**
-     * 지정된 크기 이상의 메모리 블록을 할당합니다.
-     *
-     * @param in_size 필요한 유저 데이터 크기 (바이트 단위)
-     * @return 할당된 메모리의 시작 포인터 (최소 16바이트 정렬 보장)
-     * @note 512B 이하의 요청은 TLS 캐시에서 즉시 할당되며, 초과 시 OS 직접 할당(Fallback)으로 전환됩니다.
-     */
-    [[nodiscard]] static void* Allocate(usize in_size);
+/**
+ * 지정된 크기 이상의 메모리 블록을 할당합니다.
+ *
+ * @param in_size 필요한 유저 데이터 크기 (바이트 단위)
+ * @return 할당된 메모리의 시작 포인터 (최소 16바이트 정렬 보장)
+ * @note 512B 이하의 요청은 TLS 캐시에서 즉시 할당되며, 초과 시 OS 직접 할당(Fallback)으로 전환됩니다.
+ */
+[[nodiscard]] SE_CORE_API void* Allocate(usize in_size);
 
-    /**
-     * 이전에 Allocate를 통해 할당된 메모리 블록을 해제합니다.
-     *
-     * @param in_ptr Allocate가 반환한 메모리 포인터. nullptr인 경우 무시됩니다.
-     * @note 할당한 스레드와 다른 스레드에서 해제해도 안전하며, 해제 시 호출 스레드의 TLS 캐시로 귀속됩니다.
-     */
-    static void Free(void* in_ptr);
+/**
+ * 이전에 Allocate를 통해 할당된 메모리 블록을 해제합니다.
+ *
+ * @param in_ptr Allocate가 반환한 메모리 포인터. nullptr인 경우 무시됩니다.
+ * @note 할당한 스레드와 다른 스레드에서 해제해도 안전하며, 해제 시 호출 스레드의 TLS 캐시로 귀속됩니다.
+ */
+SE_CORE_API void Free(void* in_ptr);
 
-    /**
-     * 할당자에서 관리 중인 모든 메모리(Slab)를 OS에 반환합니다.
-     * @warning 엔진 종료 시 단 한 번 호출해야 합니다. 호출 후 Allocate/Free 사용 시 UB 입니다.
-     */
-    static void Shutdown();
-};
+/**
+ * 할당자에서 관리 중인 모든 메모리(Slab)를 OS에 반환합니다.
+ * @warning 엔진 종료 시 단 한 번 호출해야 합니다. 호출 후 Allocate/Free 사용 시 UB 입니다.
+ */
+SE_CORE_API void Shutdown();
+} // namespace job_allocator
 } // namespace se

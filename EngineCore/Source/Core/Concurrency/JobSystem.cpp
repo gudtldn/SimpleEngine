@@ -233,7 +233,7 @@ void JobSystem::WorkerLoop(const std::stop_token& stoken, usize worker_index)
 
     // 스레드 이름 설정
     const String thread_name = String::Format("JobWorker {}", worker_index);
-    Platform::SetCurrentThreadName(thread_name);
+    platform::SetCurrentThreadName(thread_name);
 
     usize idle_spins = 0;
     while (!stoken.stop_requested())

@@ -70,8 +70,8 @@ struct WhenAllState
     /** 모든 작업이 완료되었을 때 깨워줄(resume) 부모 코루틴의 핸들 */
     std::coroutine_handle<> handle;
 
-    void* operator new(usize size) { return JobAllocator::Allocate(size); }
-    void operator delete(void* ptr) { JobAllocator::Free(ptr); }
+    void* operator new(usize size) { return job_allocator::Allocate(size); }
+    void operator delete(void* ptr) { job_allocator::Free(ptr); }
 };
 
 /**
@@ -103,8 +103,8 @@ struct WhenAnyState
     /** 가장 먼저 작업이 완료되었을 때 깨워줄(resume) 부모 코루틴의 핸들 */
     std::coroutine_handle<> handle;
 
-    void* operator new(usize size) { return JobAllocator::Allocate(size); }
-    void operator delete(void* ptr) { JobAllocator::Free(ptr); }
+    void* operator new(usize size) { return job_allocator::Allocate(size); }
+    void operator delete(void* ptr) { job_allocator::Free(ptr); }
 
     void AddRef()
     {

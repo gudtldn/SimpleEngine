@@ -65,19 +65,19 @@ se::String GetThreadName(HANDLE handle)
 }
 } // namespace
 
-namespace se
+namespace se::platform
 {
-void Platform::SetCurrentThreadName(const String& name)
+void SetCurrentThreadName(const String& name)
 {
     ::SetThreadName(GetCurrentThread(), name);
 }
 
-String Platform::GetCurrentThreadName()
+String GetCurrentThreadName()
 {
     return ::GetThreadName(GetCurrentThread());
 }
 
-void Platform::RevealInExplorer(const Path& path)
+void RevealInExplorer(const Path& path)
 {
     if (!path.Exists())
     {
@@ -101,14 +101,14 @@ void Platform::RevealInExplorer(const Path& path)
     }
 }
 
-void Platform::SetThreadNameImpl(void* native_handle, const String& name)
+void detail::SetThreadNameImpl(void* native_handle, const String& name)
 {
     ::SetThreadName(reinterpret_cast<HANDLE>(native_handle), name);
 }
 
-String Platform::GetThreadNameImpl(void* native_handle)
+String detail::GetThreadNameImpl(void* native_handle)
 {
     return ::GetThreadName(reinterpret_cast<HANDLE>(native_handle));
 }
-} // namespace se
+} // namespace se::platform
 #endif

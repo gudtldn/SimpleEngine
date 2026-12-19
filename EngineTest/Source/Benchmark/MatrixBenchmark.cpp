@@ -1,7 +1,7 @@
 #include <benchmark/benchmark.h>
 #include <random>
 
-#include "SimpleEngine/Core/HAL/CpuFeature.h"
+#include "SimpleEngine/Core/HAL/CpuInfo.h"
 #include "SimpleEngine/Core/Math/MathSimd.h"
 #include "SimpleEngine/Core/Math/Matrix.h"
 
@@ -52,7 +52,7 @@ BENCHMARK(BM_Matrix4x4Multiply_Generic_Float);
 // Benchmark for SSE float matrix multiplication
 static void BM_Matrix4x4Multiply_SSE_Float(benchmark::State& state)
 {
-    if (!se::CpuFeature::HasSSE4_1())
+    if (!se::cpu_info::HasSSE4_1())
     {
         state.SkipWithError("SSE4.1 not supported");
         return;
@@ -73,7 +73,7 @@ BENCHMARK(BM_Matrix4x4Multiply_SSE_Float);
 // Benchmark for FMA float matrix multiplication
 static void BM_Matrix4x4Multiply_FMA_Float(benchmark::State& state)
 {
-    if (!se::CpuFeature::HasFMA3())
+    if (!se::cpu_info::HasFMA3())
     {
         state.SkipWithError("FMA3 not supported");
         return;
@@ -130,7 +130,7 @@ BENCHMARK(BM_Matrix4x4Multiply_Generic_Double);
 // Benchmark for AVX f64 matrix multiplication
 static void BM_Matrix4x4Multiply_AVX_Double(benchmark::State& state)
 {
-    if (!se::CpuFeature::HasAVX() || !se::CpuFeature::HasFMA3())
+    if (!se::cpu_info::HasAVX() || !se::cpu_info::HasFMA3())
     {
         state.SkipWithError("AVX or FMA3 not supported");
         return;

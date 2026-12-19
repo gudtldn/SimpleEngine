@@ -149,7 +149,7 @@ class JobAllocatorTest : public ::testing::Test
 protected:
     void TearDown() override
     {
-        JobAllocator::Shutdown();
+        job_allocator::Shutdown();
     }
 };
 
@@ -157,10 +157,10 @@ TEST_F(JobAllocatorTest, AllocateAllSizeClasses)
 {
     // 각 Size Class에 맞는 크기로 할당
     // Class 0: usable=56, Class 1: usable=120, Class 2: usable=248, Class 3: usable=504
-    void* p0 = JobAllocator::Allocate(48);
-    void* p1 = JobAllocator::Allocate(100);
-    void* p2 = JobAllocator::Allocate(200);
-    void* p3 = JobAllocator::Allocate(500);
+    void* p0 = job_allocator::Allocate(48);
+    void* p1 = job_allocator::Allocate(100);
+    void* p2 = job_allocator::Allocate(200);
+    void* p3 = job_allocator::Allocate(500);
 
     ASSERT_NE(p0, nullptr);
     ASSERT_NE(p1, nullptr);
@@ -178,39 +178,39 @@ TEST_F(JobAllocatorTest, AllocateAllSizeClasses)
     std::memset(p2, 0xCC, 200);
     std::memset(p3, 0xDD, 500);
 
-    JobAllocator::Free(p3);
-    JobAllocator::Free(p2);
-    JobAllocator::Free(p1);
-    JobAllocator::Free(p0);
+    job_allocator::Free(p3);
+    job_allocator::Free(p2);
+    job_allocator::Free(p1);
+    job_allocator::Free(p0);
 }
 
 TEST_F(JobAllocatorTest, RecyclingFromFreeList)
 {
     // 할당 후 해제하면 같은 메모리가 재사용되어야 함
-    void* first = JobAllocator::Allocate(32);
-    JobAllocator::Free(first);
+    void* first = job_allocator::Allocate(32);
+    job_allocator::Free(first);
 
-    void* second = JobAllocator::Allocate(32);
+    void* second = job_allocator::Allocate(32);
     EXPECT_EQ(first, second) << "Freed block must be reused";
 
-    JobAllocator::Free(second);
+    job_allocator::Free(second);
 }
 
 TEST_F(JobAllocatorTest, OversizedAllocation)
 {
     // 512B 초과 -> OS 직접 할당
-    void* large = JobAllocator::Allocate(1024);
+    void* large = job_allocator::Allocate(1024);
     ASSERT_NE(large, nullptr);
 
     std::memset(large, 0xFF, 1024);
 
-    JobAllocator::Free(large);
+    job_allocator::Free(large);
 }
 
 TEST_F(JobAllocatorTest, FreeNull)
 {
     // nullptr Free는 안전하게 무시
-    JobAllocator::Free(nullptr);
+    job_allocator::Free(nullptr);
 }
 
 TEST_F(JobAllocatorTest, EvictionToGlobalPool)
@@ -222,23 +222,23 @@ TEST_F(JobAllocatorTest, EvictionToGlobalPool)
 
     for (int i = 0; i < NUM_BLOCKS; ++i)
     {
-        blocks[i] = JobAllocator::Allocate(32);
+        blocks[i] = job_allocator::Allocate(32);
         ASSERT_NE(blocks[i], nullptr);
     }
 
     // 전부 해제 -> TLS counts가 200이 되면서 Eviction 다수 발생
     for (void* ptr : blocks)
     {
-        JobAllocator::Free(ptr);
+        job_allocator::Free(ptr);
     }
 
     // Eviction 이후에도 재할당이 정상 작동해야 함
     for (int i = 0; i < NUM_BLOCKS; ++i)
     {
-        void* p = JobAllocator::Allocate(32);
+        void* p = job_allocator::Allocate(32);
         ASSERT_NE(p, nullptr);
         std::memset(p, 0xCD, 32);
-        JobAllocator::Free(p);
+        job_allocator::Free(p);
     }
 }
 
@@ -252,7 +252,7 @@ TEST_F(JobAllocatorTest, StealFromGlobalWhenTLSEmpty)
     // 메인 스레드에서 할당
     for (int i = 0; i < NUM_BLOCKS; ++i)
     {
-        blocks[i] = JobAllocator::Allocate(32);
+        blocks[i] = job_allocator::Allocate(32);
     }
 
     // Worker 스레드에서 전부 해제 -> Worker TLS 넘침 -> GlobalPool로 반환
@@ -260,7 +260,7 @@ TEST_F(JobAllocatorTest, StealFromGlobalWhenTLSEmpty)
     {
         for (void* ptr : blocks)
         {
-            JobAllocator::Free(ptr);
+            job_allocator::Free(ptr);
         }
     });
     worker.join();
@@ -268,10 +268,10 @@ TEST_F(JobAllocatorTest, StealFromGlobalWhenTLSEmpty)
     // 메인 스레드 TLS는 비어있으므로 GlobalPool에서 Steal
     for (int i = 0; i < NUM_BLOCKS; ++i)
     {
-        void* p = JobAllocator::Allocate(32);
+        void* p = job_allocator::Allocate(32);
         ASSERT_NE(p, nullptr);
         std::memset(p, 0xEE, 32);
-        JobAllocator::Free(p);
+        job_allocator::Free(p);
     }
 }
 

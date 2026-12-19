@@ -1,6 +1,6 @@
 ---
 작성일: 2026-03-19
-최종 수정일: 2026-06-04
+최종 수정일: 2026-12-19
 작성 완료: true
 tags:
   - core
@@ -169,7 +169,7 @@ OS 이벤트를 수집하고 입력 상태를 초기화한다. 먼저 `InputSubs
 1. `PreRelease()`: 서브클래스 전처리 (기본 구현은 no-op)
 2. `ReleaseEngine()` -> `Engine::Release()`
    - `ReleaseAllSubsystems()`: RenderSubsystem이 있으면 `SDL_WaitForGPUIdle()`로 GPU 작업 완료를 먼저 대기한다. 이후 **초기화 역순**으로 `Release()`를 순차 호출한다.
-   - `AsyncFileIO` 해제 -> `JobSystem` 해제 -> `JobAllocator::Shutdown()`
+   - `AsyncFileIO` 해제 -> `JobSystem` 해제 -> `job_allocator::Shutdown()`
    - `SDL_Quit()`
 3. `PostRelease()`: 서브클래스 후처리 (기본 구현은 no-op)
 

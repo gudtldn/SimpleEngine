@@ -5,14 +5,14 @@
 #include "SDL3/SDL.h"
 
 
-namespace se
+namespace se::platform
 {
-Path Platform::GetExecutableDirectory()
+Path GetExecutableDirectory()
 {
     return { SDL_GetBasePath() };
 }
 
-Optional<Path> Platform::ResolveProjectRoot(const Path& project_file)
+Optional<Path> ResolveProjectRoot(const Path& project_file)
 {
     if constexpr (SE_BUILD_RELEASE)
     {
@@ -27,4 +27,4 @@ Optional<Path> Platform::ResolveProjectRoot(const Path& project_file)
         return fs::Absolute(project_file).Parent();
     }
 }
-} // namespace se
+} // namespace se::platform

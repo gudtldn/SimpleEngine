@@ -324,7 +324,7 @@ void test_quaternion_axis_vectors()
     expect_vector3_near(cyclic.GetForwardVector(), Vec3{ 0, 0, 1 }, EPSILON<T> * 100);
     expect_vector3_near(cyclic.GetUpVector(), Vec3{ 1, 0, 0 }, EPSILON<T> * 100);
     expect_matrix_near(
-        TransformUtility::MakeFromRotation(cyclic),
+        transform_utility::MakeFromRotation(cyclic),
         Matrix4x4Impl<T>{
             0, 1, 0, 0,
             0, 0, 1, 0,
@@ -339,7 +339,7 @@ void test_quaternion_axis_vectors()
         Vec3{ static_cast<T>(0.3), static_cast<T>(-0.5), static_cast<T>(0.8) }.GetNormalized(),
         Radian<T>(Degree<T>(70))
     );
-    const auto m = TransformUtility::MakeFromRotation(generic);
+    const auto m = transform_utility::MakeFromRotation(generic);
     expect_vector3_near(generic.GetRightVector(), matrix_row(m, 0), EPSILON<T> * 100);
     expect_vector3_near(generic.GetForwardVector(), matrix_row(m, 1), EPSILON<T> * 100);
     expect_vector3_near(generic.GetUpVector(), matrix_row(m, 2), EPSILON<T> * 100);
@@ -358,7 +358,7 @@ void test_quaternion_multiplication()
     // Pitch를 먼저 적용하면 +X는 그대로 있다가 Yaw로 +Y가 됩니다. 순서가 반대면 +Z가 됩니다.
     const Quat yaw_90 = Quat::FromAxisAngle(Vec3::UnitZ(), Radian<T>(Degree<T>(90)));
     const Quat pitch_90 = Quat::FromAxisAngle(Vec3::UnitX(), Radian<T>(Degree<T>(90)));
-    expect_rotated_direction(TransformUtility::MakeFromRotation(yaw_90 * pitch_90), Vec3{ 1, 0, 0 }, Vec3{ 0, 1, 0 });
+    expect_rotated_direction(transform_utility::MakeFromRotation(yaw_90 * pitch_90), Vec3{ 1, 0, 0 }, Vec3{ 0, 1, 0 });
 
     // 행벡터 방식이라 먼저 적용하는 쪽의 행렬이 왼쪽에 옵니다.
     const Quat q1 = Quat::FromAxisAngle(
@@ -370,8 +370,8 @@ void test_quaternion_multiplication()
         Radian<T>(Degree<T>(130))
     );
     expect_matrix_near(
-        TransformUtility::MakeFromRotation(q1 * q2),
-        TransformUtility::MakeFromRotation(q2) * TransformUtility::MakeFromRotation(q1),
+        transform_utility::MakeFromRotation(q1 * q2),
+        transform_utility::MakeFromRotation(q2) * transform_utility::MakeFromRotation(q1),
         EPSILON<T> * 100
     );
 
@@ -405,7 +405,7 @@ void test_rotator_axis_vectors()
     {
         SCOPED_TRACE(::testing::Message() << "pitch=" << rotator.pitch.value << " roll=" << rotator.roll.value << " yaw=" << rotator.yaw.value);
 
-        const auto m = TransformUtility::MakeFromRotation(rotator);
+        const auto m = transform_utility::MakeFromRotation(rotator);
         expect_vector3_near(rotator.GetRightVector(), matrix_row(m, 0), EPSILON<T> * 100);
         expect_vector3_near(rotator.GetForwardVector(), matrix_row(m, 1), EPSILON<T> * 100);
         expect_vector3_near(rotator.GetUpVector(), matrix_row(m, 2), EPSILON<T> * 100);
@@ -855,7 +855,7 @@ template <typename T>
 void test_matrix_inverse_singular()
 {
     // 스케일이 0인 행렬은 역행렬이 없으므로 NaN·무한대 대신 단위 행렬을 돌려줘야 합니다.
-    const auto singular = TransformUtility::MakeFromScale(Vector3Impl<T>{ 0, 1, 1 });
+    const auto singular = transform_utility::MakeFromScale(Vector3Impl<T>{ 0, 1, 1 });
     expect_matrix_near(singular.Inverse(), Matrix4x4Impl<T>::Identity(), EPSILON<T>);
 }
 
@@ -871,8 +871,8 @@ void test_decompose_scale_negative()
 
     // X축 미러링 (음수 스케일)
     const Vec3 expected_scale{ static_cast<T>(-1), static_cast<T>(2), static_cast<T>(3) };
-    const auto model = TransformUtility::MakeFromScale(expected_scale);
-    const Vec3 result = TransformUtility::DecomposeScale(model);
+    const auto model = transform_utility::MakeFromScale(expected_scale);
+    const Vec3 result = transform_utility::DecomposeScale(model);
 
     // X축이 음수로 감지되어야 함
     EXPECT_NEAR(result.x, expected_scale.x, EPSILON<T>);
@@ -903,7 +903,7 @@ void test_decompose_rotation_all_branches()
         SCOPED_TRACE(::testing::Message() << "axis=(" << axis.x << ", " << axis.y << ", " << axis.z << ") degrees=" << degrees);
 
         const Quat expected = Quat::FromAxisAngle(axis.GetNormalized(), Radian<T>(Degree<T>(degrees)));
-        const Quat result = TransformUtility::DecomposeRotation(TransformUtility::MakeFromRotation(expected));
+        const Quat result = transform_utility::DecomposeRotation(transform_utility::MakeFromRotation(expected));
         expect_same_rotation(result, expected, EPSILON<T> * 100);
     }
 }
@@ -926,19 +926,19 @@ void test_decompose_mirrored_model_matrix()
     // DecomposeScale은 미러링 부호를 X에 두므로, X축 미러링이면 회전이 그대로 나와야 합니다.
     {
         const Vec3 scale{ -2, 3, 4 };
-        const auto model = TransformUtility::MakeModelMatrix(position, rotation, scale);
-        expect_vector3_near(TransformUtility::DecomposeScale(model), scale, EPSILON<T> * 100);
-        expect_same_rotation(TransformUtility::DecomposeRotation(model), rotation, EPSILON<T> * 100);
+        const auto model = transform_utility::MakeModelMatrix(position, rotation, scale);
+        expect_vector3_near(transform_utility::DecomposeScale(model), scale, EPSILON<T> * 100);
+        expect_same_rotation(transform_utility::DecomposeRotation(model), rotation, EPSILON<T> * 100);
     }
 
     // 다른 축의 미러링은 부호가 X로 옮겨 가지만, 분해한 값으로 다시 만든 행렬은 원래 행렬과 같아야 합니다.
     {
         const Vec3 scale{ 2, -3, 4 };
-        const auto model = TransformUtility::MakeModelMatrix(position, rotation, scale);
-        const auto rebuilt = TransformUtility::MakeModelMatrix(
-            TransformUtility::DecomposeTranslation(model),
-            TransformUtility::DecomposeRotation(model),
-            TransformUtility::DecomposeScale(model)
+        const auto model = transform_utility::MakeModelMatrix(position, rotation, scale);
+        const auto rebuilt = transform_utility::MakeModelMatrix(
+            transform_utility::DecomposeTranslation(model),
+            transform_utility::DecomposeRotation(model),
+            transform_utility::DecomposeScale(model)
         );
         expect_matrix_near(rebuilt, model, EPSILON<T> * 100);
     }
@@ -965,11 +965,11 @@ void test_decompose_model_matrix_roundtrip()
         Cos(Radian<T>{half_angle})
     };
 
-    const auto model = TransformUtility::MakeModelMatrix(expected_pos, expected_rot, expected_scale);
+    const auto model = transform_utility::MakeModelMatrix(expected_pos, expected_rot, expected_scale);
 
-    const Vec3 result_pos = TransformUtility::DecomposeTranslation(model);
-    const Vec3 result_scale = TransformUtility::DecomposeScale(model);
-    const Quat result_rot = TransformUtility::DecomposeRotation(model);
+    const Vec3 result_pos = transform_utility::DecomposeTranslation(model);
+    const Vec3 result_scale = transform_utility::DecomposeScale(model);
+    const Quat result_rot = transform_utility::DecomposeRotation(model);
 
     // Translation
     EXPECT_NEAR(result_pos.x, expected_pos.x, EPSILON<T> * 100);
@@ -1002,18 +1002,18 @@ void test_make_from_rotation_order()
     const T sin30 = static_cast<T>(0.5);
 
     // Roll은 자기 앞축 기준이므로 forward를 바꾸지 않습니다.
-    const auto yaw_roll = TransformUtility::MakeFromRotation(Rot{ Degree<T>(0), Degree<T>(30), Degree<T>(90) });
+    const auto yaw_roll = transform_utility::MakeFromRotation(Rot{ Degree<T>(0), Degree<T>(30), Degree<T>(90) });
     expect_rotated_direction(yaw_roll, Vec3{ 0, 1, 0 }, Vec3{ -1, 0, 0 });
     expect_rotated_direction(yaw_roll, Vec3{ 1, 0, 0 }, Vec3{ 0, cos30, -sin30 });
     expect_rotated_direction(yaw_roll, Vec3{ 0, 0, 1 }, Vec3{ 0, sin30, cos30 });
 
     // Pitch로 들어 올린 뒤 월드 Z 기준으로 Yaw를 적용합니다.
-    const auto yaw_pitch = TransformUtility::MakeFromRotation(Rot{ Degree<T>(30), Degree<T>(0), Degree<T>(90) });
+    const auto yaw_pitch = transform_utility::MakeFromRotation(Rot{ Degree<T>(30), Degree<T>(0), Degree<T>(90) });
     expect_rotated_direction(yaw_pitch, Vec3{ 0, 1, 0 }, Vec3{ -cos30, 0, sin30 });
 
     // 0도·90도가 아니라 sin·cos 항이 모두 남는 각도입니다.
     // 기대값은 Roll(Y) -> Pitch(X) -> Yaw(Z) 순서로 축마다 따로 회전시켜 계산한 값입니다.
-    const auto generic = TransformUtility::MakeFromRotation(Rot{ Degree<T>(25), Degree<T>(40), Degree<T>(65) });
+    const auto generic = transform_utility::MakeFromRotation(Rot{ Degree<T>(25), Degree<T>(40), Degree<T>(65) });
     expect_rotated_direction(generic, Vec3{ 0, 1, 0 }, Vec3{
         static_cast<T>(-0.82139380484326963),
         static_cast<T>(0.38302222155948906),
@@ -1051,8 +1051,8 @@ void test_make_from_rotation_matches_quaternion()
         SCOPED_TRACE(::testing::Message() << "pitch=" << rotator.pitch.value << " roll=" << rotator.roll.value << " yaw=" << rotator.yaw.value);
 
         expect_matrix_near(
-            TransformUtility::MakeFromRotation(rotator),
-            TransformUtility::MakeFromRotation(rotator.ToQuaternion()),
+            transform_utility::MakeFromRotation(rotator),
+            transform_utility::MakeFromRotation(rotator.ToQuaternion()),
             EPSILON<T> * 100
         );
     }
@@ -1071,7 +1071,7 @@ void test_make_view_matrix()
     const Vec3 eye{ 1, 2, 3 };
     const Rot camera{ Degree<T>(-30), Degree<T>(0), Degree<T>(50) };
     const Vec3 forward = camera.GetForwardVector();
-    const auto view = TransformUtility::MakeViewMatrix(eye, eye + forward, Vec3::Up());
+    const auto view = transform_utility::MakeViewMatrix(eye, eye + forward, Vec3::Up());
 
     expect_vector3_near(view.TransformPoint(eye), Vec3{ 0, 0, 0 }, EPSILON<T> * 100);
     expect_vector3_near(view.TransformPoint(eye + forward * static_cast<T>(5)), Vec3{ 0, 0, -5 }, EPSILON<T> * 100);
@@ -1089,7 +1089,7 @@ void test_make_perspective_matrix()
 
     const T near_plane = static_cast<T>(0.5);
     const T far_plane = 100;
-    const auto projection = TransformUtility::MakePerspectiveMatrix(Radian<T>(Degree<T>(90)), static_cast<T>(2), near_plane, far_plane);
+    const auto projection = transform_utility::MakePerspectiveMatrix(Radian<T>(Degree<T>(90)), static_cast<T>(2), near_plane, far_plane);
 
     // 카메라 공간의 점을 클립 공간으로 옮긴 뒤 w로 나눠 NDC를 구합니다.
     const auto to_ndc = [&projection](T x, T y, T z)
@@ -1117,12 +1117,12 @@ void test_make_orthographic_matrix()
     using Vec4 = Vector4Impl<T>;
 
     // 원점 대칭이 아닌 범위에서도 경계가 NDC -1, 1과 깊이 0, 1로 가야 합니다.
-    const auto projection = TransformUtility::MakeOrthographicMatrix<T>(-4, 6, -2, 3, 1, 11);
+    const auto projection = transform_utility::MakeOrthographicMatrix<T>(-4, 6, -2, 3, 1, 11);
     expect_vector3_near(Vec3{ Vec4{ 6, 3, -11, 1 } * projection }, Vec3{ 1, 1, 1 }, EPSILON<T> * 100);
     expect_vector3_near(Vec3{ Vec4{ -4, -2, -1, 1 } * projection }, Vec3{ -1, -1, 0 }, EPSILON<T> * 100);
 
     // 폭·높이를 받는 버전은 원점 대칭 범위입니다.
-    const auto centered = TransformUtility::MakeOrthographicMatrix<T>(8, 4, 1, 11);
+    const auto centered = transform_utility::MakeOrthographicMatrix<T>(8, 4, 1, 11);
     expect_vector3_near(Vec3{ Vec4{ 4, 2, -1, 1 } * centered }, Vec3{ 1, 1, 0 }, EPSILON<T> * 100);
     expect_vector3_near(Vec3{ Vec4{ -4, -2, -11, 1 } * centered }, Vec3{ -1, -1, 1 }, EPSILON<T> * 100);
 }

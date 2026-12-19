@@ -97,7 +97,7 @@ void GizmoSubsystem::DrawGizmos()
         return;
     }
 
-    const Vector3 center = math::TransformUtility::DecomposeTranslation(global_tf->value);
+    const Vector3 center = math::transform_utility::DecomposeTranslation(global_tf->value);
 
     // 각 뷰포트별로 해당 뷰포트의 기즈모 모드/좌표계로 기즈모를 조립
     for (const auto& [viewport_id, state] : viewport_subsystem->GetViewports())
@@ -110,7 +110,7 @@ void GizmoSubsystem::DrawGizmos()
         list.SetDirectionToWidget(direction_to_widget);
 
         const Quaternion rotation = (state.coordinate_space == ECoordinateSpace::Local)
-            ? math::TransformUtility::DecomposeRotation(global_tf->value)
+            ? math::transform_utility::DecomposeRotation(global_tf->value)
             : Quaternion::Identity();
 
         renderer.SetMode(state.gizmo_mode);
@@ -261,9 +261,9 @@ void GizmoSubsystem::HandleInteraction()
             return;
         }
 
-        const Vector3 center = math::TransformUtility::DecomposeTranslation(global_tf->value);
+        const Vector3 center = math::transform_utility::DecomposeTranslation(global_tf->value);
         const Quaternion rotation = (hovered_vp->coordinate_space == ECoordinateSpace::Local)
-            ? math::TransformUtility::DecomposeRotation(global_tf->value)
+            ? math::transform_utility::DecomposeRotation(global_tf->value)
             : Quaternion::Identity();
 
         interaction.BeginDrag(

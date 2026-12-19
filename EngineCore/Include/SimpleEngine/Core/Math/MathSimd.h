@@ -1,6 +1,6 @@
 ﻿#pragma once
 
-#include "SimpleEngine/Core/HAL/CpuFeature.h"
+#include "SimpleEngine/Core/HAL/CpuInfo.h"
 #include "SimpleEngine/Core/Math/MathFwd.h"
 
 // 컴파일 타임 SIMD 레벨 따른 인트린식 헤더 포함

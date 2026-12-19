@@ -98,12 +98,12 @@ public:
 
     void* operator new(usize in_size)
     {
-        return JobAllocator::Allocate(in_size);
+        return job_allocator::Allocate(in_size);
     }
 
     void operator delete(void* in_ptr)
     {
-        JobAllocator::Free(in_ptr);
+        job_allocator::Free(in_ptr);
     }
 
 public:
@@ -168,13 +168,13 @@ public:
         else if constexpr (alignof(DecayedFn) <= SBO_ALIGNMENT)
         {
             payload->storage_type = EStorageType::Pooled;
-            void* block = JobAllocator::Allocate(sizeof(DecayedFn));
+            void* block = job_allocator::Allocate(sizeof(DecayedFn));
             payload->heap_block = std::construct_at(static_cast<DecayedFn*>(block), std::forward<Fn>(in_func));
 
             payload->destroy_fn = [](void* storage)
             {
                 std::destroy_at(static_cast<DecayedFn*>(storage));
-                JobAllocator::Free(storage);
+                job_allocator::Free(storage);
             };
         }
         else
