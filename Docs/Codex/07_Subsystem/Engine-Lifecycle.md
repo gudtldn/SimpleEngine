@@ -46,11 +46,12 @@ graph TD
 
 ### 2.1. Entry Point
 
-`EditorApp/Source/Launch.cpp`의 `main()`에서 `EditorApplication` 인스턴스를 생성하고 `Startup(cmd_line)`과 `Shutdown()`을 차례로 호출하는 것이 전부다. `Startup()`은 Main Loop까지 블로킹으로 실행되고, 루프 탈출 후 반환되면 `Shutdown()`이 이어진다.
+`EditorApp/Source/Launch.cpp`의 `main()`에서 `EditorApplication` 인스턴스를 생성하고 명령줄의 `--project`로 프로젝트 파일 경로를 찾은 뒤 `Startup(project_file)`과 `Shutdown()`을 차례로 호출하는 것이 전부다. `Startup()`은 Main Loop까지 블로킹으로 실행되고, 루프 탈출 후 반환되면 `Shutdown()`이 이어진다.
 
 ```cpp
 static se::editor::EditorApplication app;
-app.Startup(cmd_line); // MainLoop까지 블로킹
+const auto project_file = se::FindProjectFileArg(argc, argv); // --project, 출시 빌드는 값 없음
+app.Startup(project_file); // MainLoop까지 블로킹
 app.Shutdown();
 ```
 

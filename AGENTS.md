@@ -17,6 +17,7 @@ cd Binaries/Windows/x64/Debug
 ./UnitTests.exe --gtest_filter=PathTest.*
 ```
 
+- 에디터는 개발 빌드에서 `--project <.seproject 경로>`가 필수입니다 (예: `EditorApp.exe --project ./SimpleEngine.seproject`). 없으면 에러를 남기고 시작하지 않습니다.
 - `ctest`에는 테스트가 등록돼 있지 않습니다. `UnitTests.exe`를 직접 실행합니다.
 - 빌드하거나 테스트를 돌리지 못했다면 결과에 "빌드·테스트 미검증"이라고 적습니다. 돌리지 않은 테스트를 통과했다고 말하지 않습니다.
 

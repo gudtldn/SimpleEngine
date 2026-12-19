@@ -186,8 +186,8 @@ Binaries/
 ## 7. 실행
 
 ```bash
-# 에디터 실행
-./Binaries/Windows/x64/Debug/EditorApp.exe
+# 에디터 실행 (저장소 루트에서. 개발 빌드는 --project가 필수입니다)
+./Binaries/Windows/x64/Debug/EditorApp.exe --project ./SimpleEngine.seproject
 
 # 유닛 테스트
 ./Binaries/Windows/x64/Debug/UnitTests.exe
