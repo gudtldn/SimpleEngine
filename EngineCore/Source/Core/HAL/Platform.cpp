@@ -12,6 +12,22 @@ Path Platform::GetExecutableDirectory()
     return { SDL_GetBasePath() };
 }
 
+Optional<Path> Platform::ResolveProjectRoot(const Path& project_file)
+{
+    if constexpr (SE_BUILD_RELEASE)
+    {
+        return GetExecutableDirectory();
+    }
+    else
+    {
+        if (!project_file.IsFile())
+        {
+            return NullOpt;
+        }
+        return fs::Absolute(project_file).Parent();
+    }
+}
+
 Path Platform::FindProjectRoot()
 {
     // 최초 호출 시 탐색 후 캐싱

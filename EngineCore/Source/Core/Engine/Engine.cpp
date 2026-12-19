@@ -91,15 +91,18 @@ Array<TypeId> TopologicalSort(const Array<TypeId>& nodes, DepsFn&& get_dependenc
 
 Engine* Engine::instance = nullptr;
 
-Engine::Engine()
+Engine::Engine(const Path& project_file)
 {
     SE_ASSERT(!instance, "Engine instance already exists.");
     instance = this;
 
     VFS& vfs = VFS::Get();
 
-    // 센티넬 파일(*.seproject) 탐색으로 프로젝트 루트 결정
-    const Path root_path = Platform::FindProjectRoot();
+    // 프로젝트 파일 경로로 프로젝트 루트 결정
+    Optional<Path> resolved_root = Platform::ResolveProjectRoot(project_file);
+    SE_ASSERT(resolved_root.HasValue(), "Invalid project file: {}", project_file);
+    project_root = std::move(resolved_root).Value();
+    const Path& root_path = project_root;
 
     // 설정 레이어별 폴더: 엔진(EngineCore/Config), 프로젝트(Config), 개인(Saved/Config)
     config = std::make_unique<Config>(root_path / "EngineCore/Config", root_path / "Config", root_path / "Saved/Config");
@@ -146,6 +149,11 @@ u64 Engine::GetFrameCount()
 Config& Engine::GetConfig()
 {
     return *Get().config;
+}
+
+const Path& Engine::GetProjectRoot()
+{
+    return Get().project_root;
 }
 
 void Engine::LoadRegisteredSubsystems()
