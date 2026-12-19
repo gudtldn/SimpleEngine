@@ -99,7 +99,7 @@ Engine::Engine(const Path& project_file)
     VFS& vfs = VFS::Get();
 
     // 프로젝트 파일 경로로 프로젝트 루트 결정
-    Optional<Path> resolved_root = Platform::ResolveProjectRoot(project_file);
+    auto resolved_root = Platform::ResolveProjectRoot(project_file);
     SE_ASSERT(resolved_root.HasValue(), "Invalid project file: {}", project_file);
     project_root = std::move(resolved_root).Value();
     const Path& root_path = project_root;
