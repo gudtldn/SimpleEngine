@@ -69,7 +69,7 @@ void Application::Startup(const Optional<Path>& project_file)
 
     // 프로젝트 루트를 정하지 못하면 시작하지 않습니다.
     project_file_path = project_file.ValueOr(Path());
-    const Optional<Path> project_root = Platform::ResolveProjectRoot(project_file_path);
+    const auto project_root = Platform::ResolveProjectRoot(project_file_path);
     if (!project_root.HasValue())
     {
         ConsoleLog(ELogLevel::Error, "Invalid project file: '{}'. Use --project <path to .seproject>.", project_file_path);

@@ -39,7 +39,7 @@ Optional<Path> FindProjectFileArg(int argc, char* argv[])
     {
         constexpr const char* PROJECT_ARG_NAME = "--project";
 
-        Optional<String> value = FindArg(argc, argv, PROJECT_ARG_NAME);
+        auto value = FindArg(argc, argv, PROJECT_ARG_NAME);
         if (!value.HasValue())
         {
             return NullOpt;
