@@ -1,6 +1,7 @@
 ﻿#pragma once
 
 #include "SimpleEngine/Core/Container/String.h"
+#include "SimpleEngine/Core/Container/Optional.h"
 #include "SimpleEngine/Core/HAL/PlatformTypes.h"
 #include "SimpleEngine/Core/Types/Path.h"
 
@@ -41,12 +42,10 @@ public:
     /**
      * 애플리케이션을 시작하고 메인 루프를 실행합니다.
      *
-     * @param cmd_line 명령줄 문자열 (로그용)
-     * @param project_file 프로젝트 파일(.seproject) 경로. 출시 빌드에서는 무시됩니다.
+     * @param project_file 프로젝트 파일(.seproject) 경로. 출시 빌드에서는 무시되고,
+     *                     개발 빌드에서 값이 없거나 파일이 아니면 시작하지 않습니다.
      */
-    // String으로 변경해서 호출해주는 오버로딩 함수
-    virtual void Startup(const wchar_t* cmd_line, const Path& project_file);
-    virtual void Startup(const String& cmd_line, const Path& project_file);
+    virtual void Startup(const Optional<Path>& project_file);
 
     virtual void Shutdown();
 
