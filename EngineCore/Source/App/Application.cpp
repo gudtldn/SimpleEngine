@@ -9,7 +9,6 @@
 #include "SimpleEngine/Core/Input/InputSubsystem.h"
 #include "SimpleEngine/Core/Logging/LogBackendManager.h"
 #include "SimpleEngine/Core/Logging/Logging.h"
-#include "SimpleEngine/Core/Logging/LogSettings.h"
 #include "SimpleEngine/Core/Logging/Backends/ConsoleBackend.h"
 #include "SimpleEngine/Core/Logging/Backends/FileBackend.h"
 #include "SimpleEngine/Utility/Debug.h"
@@ -54,17 +53,11 @@ void Application::Startup(const Optional<Path>& project_file)
 {
     Platform::SetCurrentThreadName("Main Thread");
 
-    if constexpr (SE_BUILD_DEBUG)
-    {
-        LogSettings::EnableColor(true);
-        LogSettings::SetForceColor(true);
-    }
-
     // add log backends
     {
         LogBackendManager& manager = LogBackendManager::Get();
 
-        manager.AddBackend<ConsoleBackend>();
+        manager.AddBackend<ConsoleBackend>(SE_BUILD_DEBUG ? ELogColorMode::Always : ELogColorMode::Auto);
     }
 
     // 프로젝트 루트를 정하지 못하면 시작하지 않습니다.
