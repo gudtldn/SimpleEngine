@@ -12,8 +12,7 @@ namespace se
 class SE_CORE_API FileBackend : public ILogBackend
 {
 public:
-    FileBackend();
-    FileBackend(Path path);
+    explicit FileBackend(Path path);
     virtual ~FileBackend() override;
 
     FileBackend(const FileBackend&) = delete;

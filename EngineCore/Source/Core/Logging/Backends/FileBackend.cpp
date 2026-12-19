@@ -1,19 +1,11 @@
 #include "SimpleEngine/Core/Logging/Backends/FileBackend.h"
 #include "SimpleEngine/Core/FileSystem/FileSystem.h"
-#include "SimpleEngine/Core/HAL/Platform.h"
 
 #include "SDL3/SDL.h"
 
 
 namespace se
 {
-FileBackend::FileBackend()
-{
-    const Path root_path = Platform::FindProjectRoot();
-    file_path = root_path / "Logs/latest.log";
-    OpenFile();
-}
-
 FileBackend::FileBackend(Path path)
 {
     file_path = std::move(path);
