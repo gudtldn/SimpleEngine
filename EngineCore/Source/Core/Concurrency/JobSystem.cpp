@@ -69,29 +69,16 @@ JobSystem::~JobSystem()
 {
     SE_ASSERT(JobSystem::instance == this, "JobSystem instance mismatch!");
 
+    if (!drained.load(std::memory_order_acquire))
+    {
+        Drain();
+    }
+
     // jthread 소멸자에서 request_stop() + join()을 호출
     worker_threads.Clear();
 
-    // Global Inbox 모두 해제
-    const JobPayload* inbox_head = global_inbox.exchange(nullptr, std::memory_order_acquire);
-    while (inbox_head)
-    {
-        const JobPayload* next = inbox_head->next_pending;
-        delete inbox_head;
-        inbox_head = next;
-    }
-
-    // 워커 Deque 모두 해제
-    for (usize w = 0; w < worker_count; ++w)
-    {
-        for (usize p = 0; p < NUM_JOB_PRIORITIES; ++p)
-        {
-            while (Optional<JobPayload*> opt = worker_states[w].deques[p].Pop())
-            {
-                delete *opt;
-            }
-        }
-    }
+    SE_ASSERT(active_jobs.load(std::memory_order_acquire) == 0, "JobSystem destroyed with unfinished jobs!");
+    SE_ASSERT(main_queue.IsEmpty(), "JobSystem destroyed with pending main thread jobs!");
 
     JobSystem::instance = nullptr;
     ConsoleLog(ELogLevel::Info, "JobSystem: Destroyed");
@@ -110,12 +97,48 @@ bool JobSystem::IsInitialized()
 
 void JobSystem::DispatchToMain(UniqueFunction<void()>&& work_func)
 {
+    SE_ASSERT(!drained.load(std::memory_order_relaxed), "Cannot dispatch a job after JobSystem::Drain()!");
     main_queue.Push(std::move(work_func));
 }
 
 usize JobSystem::ExecuteMainThreadJobs()
 {
     return main_queue.Drain();
+}
+
+void JobSystem::Drain()
+{
+    ZoneScopedN("JobSystem::Drain");
+
+    while (true)
+    {
+        // 메인 스레드 큐는 메인 스레드에서만 실행할 수 있으므로 반드시 여기서 처리합니다.
+        // (ResumeOn으로 메인에서 이어 실행되려는 코루틴이 이 큐에서 기다립니다)
+        const usize main_count = ExecuteMainThreadJobs();
+
+        // 워커 큐의 작업도 하나 대신 실행합니다. 이유는 두 가지입니다.
+        // 1. 실행 중인 작업이 다른 작업의 결과를 기다리는 경우(JobHandle::Wait),
+        //    기다리기만 하면 그 작업을 실행해 줄 스레드가 없어 교착할 수 있습니다.
+        // 2. 워커가 0개여도(모바일 등) 메인이 직접 실행해서 끝낼 수 있어야 합니다.
+        const bool helped = TryExecuteOneJob();
+
+        if (main_count > 0 || helped)
+        {
+            continue;
+        }
+
+        // active_jobs를 먼저 확인합니다. 끝난 작업이 메인 큐에 넣은 일은
+        // 그 작업의 감소(release)보다 먼저 일어났으므로, 0을 본 뒤의 IsEmpty 확인에서 보입니다.
+        if (active_jobs.load(std::memory_order_acquire) == 0 && main_queue.IsEmpty())
+        {
+            break;
+        }
+
+        // 워커에서 실행 중인 작업이 끝나기를 기다립니다.
+        std::this_thread::yield();
+    }
+
+    drained.store(true, std::memory_order_release);
 }
 
 bool JobSystem::TryExecuteOneJob()
@@ -156,8 +179,12 @@ usize JobSystem::GetWorkerCount() const
 
 void JobSystem::EnqueuePayload(JobPayload* payload)
 {
+    SE_ASSERT(!drained.load(std::memory_order_relaxed), "Cannot enqueue a job after JobSystem::Drain()!");
+
+
     // push 전에 카운터를 증가시켜, 워커가 깨어났을 때 작업이 아직 큐에 없는 경우
     // 잠시 스핀하며 대기할 수 있도록 함 (push 후 증가 시 카운터가 음수가 될 수 있음)
+    active_jobs.fetch_add(1, std::memory_order_relaxed);
     pending_jobs.fetch_add(1, std::memory_order_relaxed);
 
     if (CurrentWorkerIndex < worker_count)
@@ -224,6 +251,9 @@ void JobSystem::ExecutePayload(JobPayload* payload)
     }
 
     delete payload;
+
+    // 모든 후속 작업(의존성 해소로 인한 Enqueue 등)이 등록된 뒤에 감소
+    active_jobs.fetch_sub(1, std::memory_order_release);
 }
 
 void JobSystem::WorkerLoop(const std::stop_token& stoken, usize worker_index)
