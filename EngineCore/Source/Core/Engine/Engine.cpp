@@ -214,6 +214,12 @@ bool Engine::Initialize()
 
 void Engine::Release()
 {
+    // 서브시스템을 해제하기 전에 남은 작업을 모두 끝냅니다.
+    if (job_system)
+    {
+        job_system->Drain();
+    }
+
     ReleaseAllSubsystems();
     sorted_subsystems.Clear();
     subsystems.Clear();

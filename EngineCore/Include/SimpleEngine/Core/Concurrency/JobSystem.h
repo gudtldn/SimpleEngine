@@ -126,6 +126,18 @@ public:
      */
     usize ExecuteMainThreadJobs();
 
+    /**
+     * 큐에 있거나 실행 중인 모든 작업이 끝날 때까지 기다립니다. (메인 스레드 전용)
+     *
+     * 기다리는 동안 메인 스레드 큐도 처리하고 다른 작업도 대신 실행하므로,
+     * 메인 스레드로 돌아오려는 코루틴과 교착하지 않습니다.
+     * 이미 돌고 있는 코루틴이 ResumeOn으로 다시 큐에 들어가는 것은 허용합니다.
+     * 끝난 뒤에는 새 작업 제출이 assert로 막힙니다.
+     *
+     * @warning 반드시 메인 스레드에서만 호출해야 합니다.
+     */
+    void Drain();
+
 public:
     /**
      * 코루틴을 워커 스레드에 전송합니다. (Fire-and-Forget)
@@ -261,6 +273,17 @@ private:
      * 워커의 sleep predicate가 이 값만 확인하므로, 전체 deque 스캔을 회피합니다.
      */
     alignas(SE_CACHE_LINE) std::atomic<i64> pending_jobs = 0;
+
+    /**
+     * 끝나지 않은 작업 수 (Drain용)
+     *
+     * pending_jobs는 실행을 시작하는 순간 줄어들어 실행 중인 작업을 세지 못합니다.
+     * 이 값은 EnqueuePayload에서 증가하고 ExecutePayload가 끝난 뒤에 감소합니다.
+     */
+    alignas(SE_CACHE_LINE) std::atomic<i64> active_jobs = 0;
+
+    /** Drain이 끝났는지 여부. true가 된 뒤의 제출은 assert로 막습니다. */
+    std::atomic<bool> drained = false;
 
     /** 워커 대기/깨우기용 동기화 객체 */
     TracyLockable(std::mutex, wake_mutex);
