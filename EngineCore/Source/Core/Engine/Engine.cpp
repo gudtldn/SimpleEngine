@@ -1,6 +1,5 @@
 #include "SimpleEngine/Core/Engine/Engine.h"
 
-#include "SimpleEngine/App/Application.h"
 #include "SimpleEngine/Core/Concurrency/AsyncFileIO.h"
 #include "SimpleEngine/Core/Concurrency/JobSystem.h"
 #include "SimpleEngine/Core/Config/Config.h"
@@ -15,6 +14,7 @@
 #include "SimpleEngine/Core/Subsystem/IUpdatable.h"
 #include "SimpleEngine/Core/Subsystem/SubsystemBase.h"
 #include "SimpleEngine/Core/Subsystem/SubsystemRegistration.h"
+#include "SimpleEngine/Core/Time/FrameClock.h"
 #include "SimpleEngine/Graphics/RenderSubsystem.h"
 
 #include "SDL3/SDL_gpu.h"
@@ -134,17 +134,20 @@ Engine& Engine::Get()
 
 f64 Engine::GetDeltaTime()
 {
-    return Application::Get().GetFrameClock().GetDelta().AsSeconds();
+    const FrameClock* clock = Get().frame_clock;
+    return clock ? clock->GetDelta().AsSeconds() : 0.0;
 }
 
 f64 Engine::GetElapsedTime()
 {
-    return Application::Get().GetFrameClock().GetElapsed().AsSeconds();
+    const FrameClock* clock = Get().frame_clock;
+    return clock ? clock->GetElapsed().AsSeconds() : 0.0;
 }
 
 u64 Engine::GetFrameCount()
 {
-    return Application::Get().GetFrameClock().GetFrameIndex();
+    const FrameClock* clock = Get().frame_clock;
+    return clock ? clock->GetFrameIndex() : 0;
 }
 
 Config& Engine::GetConfig()
