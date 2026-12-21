@@ -61,7 +61,7 @@ void Application::Startup(const Optional<Path>& project_file)
     }
 
     // 프로젝트 루트를 정하지 못하면 시작하지 않습니다.
-    project_file_path = project_file.ValueOr(Path());
+    project_file_path = project_file.ValueOrDefault();
     const auto project_root = platform::ResolveProjectRoot(project_file_path);
     if (!project_root.HasValue())
     {
