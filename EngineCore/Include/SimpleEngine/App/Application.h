@@ -91,18 +91,6 @@ public:
     {
         target_fps = new_fps;
         target_frame_time = 1.0 / static_cast<f64>(target_fps);
-        busy_wait_threshold = target_frame_time * busy_wait_ratio;
-    }
-
-    [[nodiscard]] static f64 GetBusyWaitRatio()
-    {
-        return busy_wait_ratio;
-    }
-
-    static void SetBusyWaitRatio(f64 new_ratio)
-    {
-        busy_wait_ratio = std::clamp(new_ratio, 0.0, 1.0);
-        busy_wait_threshold = target_frame_time * busy_wait_ratio;
     }
 
 protected:
@@ -116,11 +104,8 @@ private:
     static Application* instance;
 
     // 프레임 pacing 정책
-    static u32 target_fps;       // 목표 FPS
+    static u32 target_fps;        // 목표 FPS
     static f64 target_frame_time; // 목표 FPS 시간
-
-    static f64 busy_wait_ratio;     // 바쁜 대기 시간 비율
-    static f64 busy_wait_threshold; // 바쁜 대기 시간 제한
 
     // Loop 제어 변수
     bool is_initialized = false;

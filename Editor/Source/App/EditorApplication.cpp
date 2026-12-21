@@ -74,7 +74,6 @@ void EditorApplication::RegisterSubsystems()
 
         // Performance 설정 즉시 적용
         SetTargetFps(performance_settings.target_fps);
-        SetBusyWaitRatio(performance_settings.busy_wait_ratio);
 
         u32 flags = SDL_WINDOW_HIGH_PIXEL_DENSITY;
         if (window_settings.fullscreen) { flags |= SDL_WINDOW_FULLSCREEN; }
