@@ -14,6 +14,7 @@ namespace se
 // forward declaration
 class AsyncFileIO;
 class Config;
+class FrameClock;
 class IUpdatable;
 class JobSystem;
 class SubsystemBase;
@@ -38,6 +39,8 @@ public:
 
 public:
     static Engine& Get();
+
+    void SetFrameClock(const FrameClock* in_frame_clock) { frame_clock = in_frame_clock; }
 
     /** Engine의 raw delta(초)를 반환합니다. */
     [[nodiscard]] static f64 GetDeltaTime();
@@ -133,6 +136,8 @@ private:
 
     // AsyncFileIO의 싱글톤 Instance를 Engine에서 관리하기 위한 포인터
     std::unique_ptr<AsyncFileIO> async_io_service;
+
+    const FrameClock* frame_clock = nullptr;
 };
 
 template <typename T>

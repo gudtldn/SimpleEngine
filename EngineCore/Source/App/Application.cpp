@@ -39,6 +39,9 @@ Application::Application(EApplicationMode in_application_mode)
 
 Application::~Application()
 {
+    // Engine이 읽는 frame_clock이 Engine보다 먼저 사라지지 않도록 Engine을 먼저 해제합니다.
+    engine_instance.reset();
+
     instance = nullptr;
 }
 
@@ -177,6 +180,8 @@ bool Application::PreInitialize()
         ConsoleLog(ELogLevel::Error, "Failed to create engine instance!");
         return false;
     }
+
+    engine_instance->SetFrameClock(&frame_clock);
     return true;
 }
 
