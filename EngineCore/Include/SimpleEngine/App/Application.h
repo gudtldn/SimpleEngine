@@ -1,6 +1,7 @@
 ﻿#pragma once
 
 #include "SimpleEngine/Core/Container/String.h"
+#include "SimpleEngine/Core/Time/FrameClock.h"
 #include "SimpleEngine/Core/Container/Optional.h"
 #include "SimpleEngine/Core/HAL/PlatformTypes.h"
 #include "SimpleEngine/Core/Types/Path.h"
@@ -63,6 +64,9 @@ public:
     /** 애플리케이션이 실행 중인 모드를 지정하는 현재 애플리케이션 모드를 가져옵니다. */
     [[nodiscard]] EApplicationMode GetApplicationMode() const { return application_mode; }
 
+    /** 엔진의 실제 시간(델타, 누적, 프레임 번호)을 읽는 시계를 반환합니다. */
+    [[nodiscard]] const FrameClock& GetFrameClock() const { return frame_clock; }
+
 protected:
     // 초기화 단계
     virtual bool PreInitialize();
@@ -106,6 +110,9 @@ private:
     // 프레임 pacing 정책
     static u32 target_fps;        // 목표 FPS
     static f64 target_frame_time; // 목표 FPS 시간
+
+    // 엔진의 실제 시간. 프레임 시작에 MainLoop가 갱신합니다.
+    FrameClock frame_clock;
 
     // Loop 제어 변수
     bool is_initialized = false;

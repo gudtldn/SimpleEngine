@@ -1,6 +1,8 @@
 ﻿#include "SimpleEngine/App/Application.h"
 
+#include "SimpleEngine/App/PerformanceSettings.h"
 #include "SimpleEngine/Asset/AssetSubsystem.h"
+#include "SimpleEngine/Core/Config/Config.h"
 #include "SimpleEngine/Core/Engine/Engine.h"
 #include "SimpleEngine/Core/HAL/CpuInfo.h"
 #include "SimpleEngine/Core/HAL/EventSubsystem.h"
@@ -106,6 +108,13 @@ void Application::Startup(const Optional<Path>& project_file)
     RETURN_IF_FAILED(PreInitialize());
     RegisterSubsystems();
     RETURN_IF_FAILED(InitializeEngine());
+
+    // 설정을 읽고 나서 델타 상한을 적용
+    {
+        const auto performance_settings = Engine::GetConfig().Get<PerformanceSettings>();
+        frame_clock.SetMaxDelta(Duration::FromSeconds(performance_settings.max_delta_seconds));
+    }
+
     RETURN_IF_FAILED(PostInitialize());
     is_initialized = true;
 
@@ -125,18 +134,7 @@ void Application::MainLoop()
 {
     is_running = true;
 
-    static f64 frequency = static_cast<f64>(SDL_GetPerformanceFrequency());
-    if (frequency <= 0.0)
-    {
-        frequency = 1000.0;
-    }
-
-    static auto get_performance_time = [] static -> f64
-    {
-        return static_cast<f64>(SDL_GetPerformanceCounter()) / frequency;
-    };
-
-    f64 current_time = get_performance_time();
+    u64 last_frame_ns = SDL_GetTicksNS();
     while (is_running && !quit_requested)
     {
         ZoneScoped;
@@ -144,28 +142,26 @@ void Application::MainLoop()
         {
             ZoneScopedN("Frame Tick");
 
-            const f64 frame_start = get_performance_time();
-
-            // Calculate Delta Time
-            const f64 last_time = current_time;
-            current_time = frame_start;
-            const f64 delta_time = current_time - last_time;
+            // 프레임 시작에 실제 경과 시간으로 시간을 갱신
+            const u64 frame_start_ns = SDL_GetTicksNS();
+            frame_clock.Tick(Duration::FromNanoseconds(static_cast<i64>(frame_start_ns - last_frame_ns)));
+            last_frame_ns = frame_start_ns;
 
             ProcessPlatformEvents();
 
-            Update(delta_time);
+            Update(frame_clock.GetDelta().AsSeconds());
 
             Render();
         }
         {
             ZoneScopedN("Frame Wait");
 
-            const f64 elapsed_sec = get_performance_time() - current_time;
-            const f64 time_to_wait_sec = target_frame_time - elapsed_sec;
+            const Duration elapsed = Duration::FromNanoseconds(static_cast<i64>(SDL_GetTicksNS() - last_frame_ns));
+            const Duration time_to_wait = Duration::FromSeconds(target_frame_time) - elapsed;
 
-            if (time_to_wait_sec > 0.0)
+            if (time_to_wait > Duration::Zero())
             {
-                SDL_DelayPrecise(static_cast<u64>(time_to_wait_sec * 1.0e9));
+                SDL_DelayPrecise(static_cast<u64>(time_to_wait.AsNanoseconds()));
             }
         }
 
