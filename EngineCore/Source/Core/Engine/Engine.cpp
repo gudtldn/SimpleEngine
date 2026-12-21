@@ -1,5 +1,6 @@
 #include "SimpleEngine/Core/Engine/Engine.h"
 
+#include "SimpleEngine/App/Application.h"
 #include "SimpleEngine/Core/Concurrency/AsyncFileIO.h"
 #include "SimpleEngine/Core/Concurrency/JobSystem.h"
 #include "SimpleEngine/Core/Config/Config.h"
@@ -133,17 +134,17 @@ Engine& Engine::Get()
 
 f64 Engine::GetDeltaTime()
 {
-    return Get().delta_time;
+    return Application::Get().GetFrameClock().GetDelta().AsSeconds();
 }
 
 f64 Engine::GetElapsedTime()
 {
-    return Get().elapsed_time;
+    return Application::Get().GetFrameClock().GetElapsed().AsSeconds();
 }
 
 u64 Engine::GetFrameCount()
 {
-    return Get().frame_count;
+    return Application::Get().GetFrameClock().GetFrameIndex();
 }
 
 Config& Engine::GetConfig()
@@ -240,10 +241,6 @@ void Engine::UpdateFrame(f64 in_delta_time)
         ZoneName(zone_name.CStr(), zone_name.ByteLen()); \
     })
 
-    delta_time = in_delta_time;
-    elapsed_time += in_delta_time;
-    ++frame_count;
-
     for (const auto& [subsystem, name] : updatable_systems)
     {
         SE_PROFILE_SCOPE("PreUpdate | SubSystem: {}", name);
@@ -252,7 +249,7 @@ void Engine::UpdateFrame(f64 in_delta_time)
     for (const auto& [subsystem, name] : updatable_systems)
     {
         SE_PROFILE_SCOPE("Update | SubSystem: {}", name);
-        subsystem->Update(delta_time);
+        subsystem->Update(in_delta_time);
     }
     for (const auto& [subsystem, name] : updatable_systems)
     {
