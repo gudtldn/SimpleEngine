@@ -172,7 +172,6 @@ void SettingsPanel::SaveSettings()
 
         // 즉시 적용 가능한 설정 반영
         Application::SetTargetFps(performance_settings.target_fps);
-        Application::SetBusyWaitRatio(performance_settings.busy_wait_ratio);
     }
 }
 

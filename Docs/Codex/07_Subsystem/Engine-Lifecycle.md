@@ -95,7 +95,7 @@ SE_REGISTER_SUBSYSTEM(WindowSubsystem)
 - `DependsOn<>()`: `Initialize()` / `Release()` 순서를 결정한다.
 - `UpdateDependsOn<>()`: `IUpdatable`의 PreUpdate / Update / PostUpdate 호출 순서를 결정한다. 미지정 시 다른 `IUpdatable`과의 업데이트 순서가 보장되지 않는다.
 
-`EditorApplication`은 이 단계에서 `Config`에서 `WindowSettings`, `GraphicsSettings`, `PerformanceSettings`를 읽어 `SetTargetFps()` / `SetBusyWaitRatio()`로 프레임 정책을 적용하고, `WindowSubsystem::PrepareWindow()`를 호출해 창 크기, 타이틀, Present Mode(VSync 등)를 설정한다.
+`EditorApplication`은 이 단계에서 `Config`에서 `WindowSettings`, `GraphicsSettings`, `PerformanceSettings`를 읽어 `SetTargetFps()`로 프레임 정책을 적용하고, `WindowSubsystem::PrepareWindow()`를 호출해 창 크기, 타이틀, Present Mode(VSync 등)를 설정한다.
 
 ### 2.4. 정렬 및 순차 초기화 (`InitializeEngine`)
 

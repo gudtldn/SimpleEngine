@@ -25,9 +25,6 @@ namespace se
 u32 Application::target_fps = 240;
 f64 Application::target_frame_time = 1.0 / static_cast<f64>(target_fps);
 
-f64 Application::busy_wait_ratio = 0.1;
-f64 Application::busy_wait_threshold = target_frame_time * busy_wait_ratio;
-
 Application* Application::instance = nullptr;
 
 
@@ -168,17 +165,7 @@ void Application::MainLoop()
 
             if (time_to_wait_sec > 0.0)
             {
-                const f64 busy_wait_threshold_ms = busy_wait_threshold * 1000.0;
-                const u32 sleep_ms = static_cast<u32>((time_to_wait_sec * 1000.0) - busy_wait_threshold_ms);
-
-                // 대부분의 대기 시간을 Delay로 대기
-                if (sleep_ms > 0)
-                {
-                    SDL_Delay(sleep_ms);
-                }
-
-                // 남은 시간은 바쁜 대기로 대기
-                while (get_performance_time() - current_time < target_frame_time){}
+                SDL_DelayPrecise(static_cast<u64>(time_to_wait_sec * 1.0e9));
             }
         }
 
