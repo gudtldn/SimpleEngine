@@ -7,6 +7,7 @@
 #include "SimpleEngine/Core/Reflection/Registrar.h"
 #include "SimpleEngine/Core/Reflection/Rtti.h"
 #include "SimpleEngine/Core/Subsystem/SubsystemBase.h"
+#include "SimpleEngine/Debug/DebugLineBuffer.h"
 #include "SimpleEngine/Graphics/Device/RenderDevice.h"
 #include "SimpleEngine/Graphics/Manager/PSOManager.h"
 #include "SimpleEngine/Graphics/Material/SamplerCache.h"
@@ -47,6 +48,8 @@ public:
     [[nodiscard]] PSOManager& GetPSOManager() const { return *pso_manager; }
     [[nodiscard]] SamplerCache& GetSamplerCache() const { return *sampler_cache; }
     [[nodiscard]] GpuResourceManager& GetResourceManager() const { return *resource_manager; }
+    [[nodiscard]] DebugLineBuffer& GetDebugLines() { return debug_lines; }
+    [[nodiscard]] const DebugLineBuffer& GetDebugLines() const { return debug_lines; }
 
 public:
     [[nodiscard]] SDL_GPUSwapchainComposition DetermineBestSwapchainComposition(SDL_Window* window, const WindowDesc& desc) const;
@@ -74,6 +77,8 @@ private:
     std::unique_ptr<SamplerCache> sampler_cache;
     SE_ANNOTATE(resource_manager, Ignore)
     std::unique_ptr<GpuResourceManager> resource_manager;
+    SE_ANNOTATE(debug_lines, Ignore)
+    DebugLineBuffer debug_lines;
 
     SE_ANNOTATE(window_created_handle, Ignore)
     ScopedDelegateHandle window_created_handle;
