@@ -1,7 +1,10 @@
 #pragma once
 
+#include "Asset/ShaderRecompiler.h"
+
 #include "SimpleEditor/Asset/AssetDependencyGraph.h"
 #include "SimpleEditor/Asset/ImportPresetManager.h"
+#include "SimpleEditor/Core/FileWatcher.h"
 
 #include "SimpleEngine/Asset/AssetMetadata.h"
 #include "SimpleEngine/Asset/AssetSubsystem.h"
@@ -11,6 +14,7 @@
 #include "SimpleEngine/Core/Reflection/ReflectMacros.h"
 #include "SimpleEngine/Core/Reflection/Registrar.h"
 #include "SimpleEngine/Core/Reflection/Rtti.h"
+#include "SimpleEngine/Core/Subsystem/IUpdatable.h"
 #include "SimpleEngine/Core/Subsystem/SubsystemBase.h"
 #include "SimpleEngine/Core/Types/Path.h"
 #include "SimpleEngine/Core/Types/VPath.h"
@@ -20,6 +24,11 @@
 #include <memory>
 #include <mutex>
 
+
+namespace se
+{
+class InputSubsystem;
+}
 
 namespace se::editor
 {
@@ -32,7 +41,7 @@ struct MetaFileContent;
  * Core의 AssetSubsystem에 DDCMissHandler를 등록하여
  * Import 파이프라인을 연결하고, .meta 파일 관리 및 디렉토리 스캔 기능을 제공합니다.
  */
-class EditorAssetSubsystem : public SubsystemBase
+class EditorAssetSubsystem : public SubsystemBase, public IUpdatable
 {
     friend struct ::se::Registrar<EditorAssetSubsystem>;
 
@@ -45,6 +54,7 @@ public:
 public:
     [[nodiscard]] virtual bool Initialize() override;
     virtual void Release() override;
+    virtual void Update(f64 delta_time) override;
 
 public:
     /**
@@ -71,6 +81,9 @@ public:
      * @return 성공 여부
      */
     bool CookAsset(const VPath& file_vpath);
+
+    /** 디렉토리 감시자 접근자 */
+    [[nodiscard]] FileWatcher& GetFileWatcher() { return file_watcher; }
 
     /** DependencyGraph에 대한 읽기 전용 접근자 */
     [[nodiscard]] const AssetDependencyGraph& GetDependencyGraph() const { return dep_graph; }
@@ -132,10 +145,21 @@ private:
     SE_ANNOTATE(asset_subsystem, Ignore)
     AssetSubsystem* asset_subsystem = nullptr;
 
+    SE_ANNOTATE(input_subsystem, Ignore)
+    InputSubsystem* input_subsystem = nullptr;
+
+    SE_ANNOTATE(file_watcher, Ignore)
+    FileWatcher file_watcher;
+
+    SE_ANNOTATE(shader_recompiler, Ignore)
+    ShaderRecompiler shader_recompiler;
+
     SE_ANNOTATE(importer, Ignore)
     std::unique_ptr<AssetImporter> importer;
+
     SE_ANNOTATE(preset_manager, Ignore)
     ImportPresetManager preset_manager;
+
     SE_ANNOTATE(dep_graph, Ignore)
     AssetDependencyGraph dep_graph;
 

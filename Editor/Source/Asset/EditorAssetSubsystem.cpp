@@ -22,6 +22,7 @@
 #include "SimpleEngine/Core/FileSystem/FileSystem.h"
 #include "SimpleEngine/Core/FileSystem/VFS.h"
 #include "SimpleEngine/Core/HAL/EventSubsystem.h"
+#include "SimpleEngine/Core/Input/InputSubsystem.h"
 #include "SimpleEngine/Core/Logging/Logging.h"
 #include "SimpleEngine/Core/Reflection/ReflectMacros.h"
 #include "SimpleEngine/Core/Reflection/Rtti.h"
@@ -84,7 +85,9 @@ JobTask<void> MakeCookTask(EditorAssetSubsystem& self, VPath vpath, std::atomic<
 
 
 SE_REGISTER_SUBSYSTEM(EditorAssetSubsystem)
-    .DependsOn<se::AssetSubsystem>();
+    .DependsOn<se::AssetSubsystem>()
+    .DependsOn<se::InputSubsystem>()
+    .UpdateDependsOn<se::InputSubsystem>();
 
 
 EditorAssetSubsystem::EditorAssetSubsystem() = default;
@@ -92,6 +95,10 @@ EditorAssetSubsystem::~EditorAssetSubsystem() = default;
 
 bool EditorAssetSubsystem::Initialize()
 {
+    input_subsystem = &GetSubsystemChecked<InputSubsystem>();
+    file_watcher.Start();
+    shader_recompiler.Initialize(GetSubsystemChecked<AssetSubsystem>().GetDDC());
+
     {
         // Create AssetImporter Instance
         importer = std::make_unique<AssetImporter>();
@@ -223,6 +230,13 @@ void EditorAssetSubsystem::Release()
         asset_subsystem->SetDDCMissHandler(nullptr);
     }
     importer.reset();
+    shader_recompiler.Release();
+    input_subsystem = nullptr;
+}
+
+void EditorAssetSubsystem::Update(f64 /*delta_time*/)
+{
+    shader_recompiler.Update(*input_subsystem);
 }
 
 void EditorAssetSubsystem::ScanWorkspace(const Path& root_path, HashSet<VPath>& inout_found_vpaths)
@@ -974,7 +988,11 @@ void EditorAssetSubsystem::SyncDependencies(
 
 SE_REFLECT_BEGIN(se::editor::EditorAssetSubsystem)
     SE_BASE(se::SubsystemBase)
+    SE_BASE(se::IUpdatable)
     SE_FIELD(asset_subsystem)
+    SE_FIELD(input_subsystem)
+    SE_FIELD(file_watcher)
+    SE_FIELD(shader_recompiler)
     SE_FIELD(importer)
     SE_FIELD(preset_manager)
     SE_FIELD(dep_graph)
