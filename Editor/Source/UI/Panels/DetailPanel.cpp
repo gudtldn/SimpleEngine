@@ -77,8 +77,7 @@ void DetailPanel::DrawContent()
             ImGui::SetKeyboardFocusHere();
         }
 
-        static char filter[64] = "";
-        ImGui::InputTextWithHint("##Filter", "Search...", filter, std::size(filter));
+        ImGui::InputTextWithHint("##Filter", "Search...", component_filter, std::size(component_filter));
         ImGui::Separator();
 
         usize found_count = 0;
@@ -93,7 +92,7 @@ void DetailPanel::DrawContent()
             const String add_label = type_info_opt->name;
             // TODO: Case-Insensitive로 비교 하도록 수정
             // ReSharper disable once CppRedundantCastExpression
-            if (add_label.Contains(static_cast<const char*>(filter))) // 리터럴 생성자 오버로딩을 사용하지 않도록 함
+            if (add_label.Contains(static_cast<const char*>(component_filter))) // 리터럴 생성자 오버로딩을 사용하지 않도록 함
             {
                 ++found_count;
                 if (ImGui::Selectable(add_label.CStr(), false))
@@ -104,7 +103,7 @@ void DetailPanel::DrawContent()
                         storage->EmplaceDefault(entity);
                     }
 
-                    filter[0] = '\0';
+                    component_filter[0] = '\0';
                     ImGui::CloseCurrentPopup();
                 }
             }
@@ -112,7 +111,7 @@ void DetailPanel::DrawContent()
 
         if (found_count == 0)
         {
-            ImGui::TextDisabled("No components found matching filter: \"%s\"", filter);
+            ImGui::TextDisabled("No components found matching filter: \"%s\"", component_filter);
         }
 
         ImGui::EndPopup();

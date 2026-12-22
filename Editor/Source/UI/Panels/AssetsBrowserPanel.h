@@ -49,6 +49,10 @@ private:
     EditorSelection& editor_selection;
     EditorAssetSubsystem& editor_asset_subsystem;
 
+    // 그리드 레이아웃 설정
+    f32 grid_padding = 16.0f;
+    f32 thumbnail_size = 64.0f;
+
     // Import Settings 모달 상태
     Path modal_asset_path;                     // Import Settings를 띄울 에셋의 경로
     Optional<MetaFileContent> modal_content;   // 에셋의 Import Settings 정보

@@ -28,6 +28,9 @@ private:
     /** 선택 유효성 체크를 위한 마지막으로 선택된 Entity */
     Entity last_selected_entity;
 
+    /** 컴포넌트 추가 팝업의 검색어 */
+    char component_filter[64] = "";
+
     /** TransformComponent Rotation 편집용 Euler 캐시 */
     HashMap<Entity, CachedRotator> rotator_cache;
 };
