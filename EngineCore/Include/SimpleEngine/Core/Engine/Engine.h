@@ -12,6 +12,7 @@
 namespace se
 {
 // forward declaration
+class ApplicationEvents;
 class AsyncFileIO;
 class Config;
 class FrameClock;
@@ -41,6 +42,11 @@ public:
     static Engine& Get();
 
     void SetFrameClock(const FrameClock* in_frame_clock) { frame_clock = in_frame_clock; }
+
+    void SetApplicationEvents(ApplicationEvents* in_events) { application_events = in_events; }
+
+    /** 앱 이벤트 통로를 반환합니다. Application 없이 Engine만 만든 경우 nullptr입니다. */
+    [[nodiscard]] ApplicationEvents* GetApplicationEvents() const { return application_events; }
 
     /** Engine의 raw delta(초)를 반환합니다. */
     [[nodiscard]] static f64 GetDeltaTime();
@@ -138,6 +144,7 @@ private:
     std::unique_ptr<AsyncFileIO> async_io_service;
 
     const FrameClock* frame_clock = nullptr;
+    ApplicationEvents* application_events = nullptr;
 };
 
 template <typename T>

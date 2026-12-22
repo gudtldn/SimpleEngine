@@ -5,7 +5,6 @@
 #include "SimpleEngine/Core/Config/Config.h"
 #include "SimpleEngine/Core/Engine/Engine.h"
 #include "SimpleEngine/Core/HAL/CpuInfo.h"
-#include "SimpleEngine/Core/HAL/EventSubsystem.h"
 #include "SimpleEngine/Core/HAL/Platform.h"
 #include "SimpleEngine/Core/HAL/WindowSubsystem.h"
 #include "SimpleEngine/Core/Input/InputSubsystem.h"
@@ -39,7 +38,7 @@ Application::Application(EApplicationMode in_application_mode)
 
 Application::~Application()
 {
-    // Engine이 읽는 frame_clock이 Engine보다 먼저 사라지지 않도록 Engine을 먼저 해제합니다.
+    // Engine이 읽는 frame_clock과 events가 Engine보다 먼저 사라지지 않도록 Engine을 먼저 해제합니다.
     engine_instance.reset();
 
     instance = nullptr;
@@ -182,6 +181,7 @@ bool Application::PreInitialize()
     }
 
     engine_instance->SetFrameClock(&frame_clock);
+    engine_instance->SetApplicationEvents(&events);
     return true;
 }
 
@@ -192,6 +192,11 @@ void Application::RegisterSubsystems()
 
 bool Application::InitializeEngine()
 {
+    if (!events.Initialize())
+    {
+        return false;
+    }
+
     if (!engine_instance->Initialize())
     {
         ConsoleLog(ELogLevel::Error, "Engine failed to initialize!");
@@ -203,13 +208,10 @@ bool Application::InitializeEngine()
 bool Application::PostInitialize()
 {
     // 이벤트 핸들러 등록
-    if (EventSubsystem* event_sys = engine_instance->GetSubsystem<EventSubsystem>())
+    events.on_quit_requested.Add([this]
     {
-        event_sys->on_quit_requested.Add([this]
-        {
-            RequestQuit();
-        }).Detach();
-    }
+        RequestQuit();
+    }).Detach();
 
     // 윈도우 닫기 이벤트 핸들러 등록
     if (WindowSubsystem* window_sys = engine_instance->GetSubsystem<WindowSubsystem>())
@@ -238,8 +240,7 @@ void Application::ProcessPlatformEvents()
         input_sys->BeginFrame();
     }
 
-    EventSubsystem* event_sys = engine_instance->GetSubsystem<EventSubsystem>();
-    event_sys->PollEvents();
+    events.PollEvents();
 }
 
 void Application::Update(f64 delta_time)
@@ -265,6 +266,7 @@ void Application::ReleaseEngine()
     if (is_initialized)
     {
         engine_instance->Release();
+        events.Release();
     }
 }
 

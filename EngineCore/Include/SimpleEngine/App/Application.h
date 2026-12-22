@@ -1,5 +1,6 @@
 ﻿#pragma once
 
+#include "SimpleEngine/App/ApplicationEvents.h"
 #include "SimpleEngine/Core/Container/String.h"
 #include "SimpleEngine/Core/Time/FrameClock.h"
 #include "SimpleEngine/Core/Container/Optional.h"
@@ -110,6 +111,9 @@ private:
     // 프레임 pacing 정책
     static u32 target_fps;        // 목표 FPS
     static f64 target_frame_time; // 목표 FPS 시간
+
+    // SDL 이벤트 통로. Engine에 포인터를 주입합니다.
+    ApplicationEvents events;
 
     // 엔진의 실제 시간. 프레임 시작에 MainLoop가 갱신합니다.
     FrameClock frame_clock;

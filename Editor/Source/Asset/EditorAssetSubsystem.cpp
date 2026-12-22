@@ -21,7 +21,8 @@
 #include "SimpleEngine/Core/Container/HashSet.h"
 #include "SimpleEngine/Core/FileSystem/FileSystem.h"
 #include "SimpleEngine/Core/FileSystem/VFS.h"
-#include "SimpleEngine/Core/HAL/EventSubsystem.h"
+#include "SimpleEngine/App/ApplicationEvents.h"
+#include "SimpleEngine/Core/Engine/Engine.h"
 #include "SimpleEngine/Core/Input/InputSubsystem.h"
 #include "SimpleEngine/Core/Logging/Logging.h"
 #include "SimpleEngine/Core/Reflection/ReflectMacros.h"
@@ -185,11 +186,17 @@ bool EditorAssetSubsystem::Initialize()
     BuildDependencyGraph();
 
     // OS 파일 드롭 이벤트 구독
-    EventSubsystem& event_subsystem = GetSubsystemChecked<EventSubsystem>();
-    file_drop_handle = event_subsystem.on_file_dropped.Add([this](const Path& file_path)
+    if (ApplicationEvents* events = Engine::Get().GetApplicationEvents())
     {
-        ImportExternalFile(file_path);
-    });
+        file_drop_handle = events->on_file_dropped.Add([this](const Path& file_path)
+        {
+            ImportExternalFile(file_path);
+        });
+    }
+    else
+    {
+        ConsoleLog(ELogLevel::Warning, "EditorAssetSubsystem: ApplicationEvents가 없어 파일 드롭 이벤트를 구독하지 않습니다.");
+    }
 
     // PropertyPanel D&D용 AssetDropResolver 등록
     DrawerRegistry::Get().SetAssetDropResolver([](const char* dropped_path) -> AssetId

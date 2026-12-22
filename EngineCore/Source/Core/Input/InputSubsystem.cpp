@@ -3,7 +3,8 @@
 
 #include "SimpleEngine/Core/Input/InputSubsystem.h"
 
-#include "SimpleEngine/Core/HAL/EventSubsystem.h"
+#include "SimpleEngine/App/ApplicationEvents.h"
+#include "SimpleEngine/Core/Engine/Engine.h"
 #include "SimpleEngine/Core/HAL/WindowSubsystem.h"
 #include "SimpleEngine/Core/Logging/Logging.h"
 #include "SimpleEngine/Core/Math/MathReflection.h"
@@ -15,7 +16,7 @@
 namespace se
 {
 SE_REGISTER_SUBSYSTEM(InputSubsystem)
-    .DependsOn<EventSubsystem, WindowSubsystem>();
+    .DependsOn<WindowSubsystem>();
 
 
 bool InputSubsystem::Initialize()
@@ -28,12 +29,18 @@ bool InputSubsystem::Initialize()
         return false;
     }
 
-    // EventSubsystem의 SDL 이벤트를 구독
-    EventSubsystem& event_subsystem = GetSubsystemChecked<EventSubsystem>();
-    sdl_event_handle = event_subsystem.on_sdl_event.Add([this](const SDL_Event& event)
+    // SDL 이벤트를 구독
+    if (ApplicationEvents* events = Engine::Get().GetApplicationEvents())
     {
-        OnSDLEvent(event);
-    });
+        sdl_event_handle = events->on_sdl_event.Add([this](const SDL_Event& event)
+        {
+            OnSDLEvent(event);
+        });
+    }
+    else
+    {
+        ConsoleLog(ELogLevel::Warning, "InputSubsystem: ApplicationEvents가 없어 SDL 이벤트를 구독하지 않습니다.");
+    }
 
     ConsoleLog(ELogLevel::Info, "Input Subsystem initialized");
     return true;

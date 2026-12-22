@@ -1,6 +1,7 @@
 ﻿#include "SimpleEngine/Core/HAL/WindowSubsystem.h"
 
-#include "SimpleEngine/Core/HAL/EventSubsystem.h"
+#include "SimpleEngine/App/ApplicationEvents.h"
+#include "SimpleEngine/Core/Engine/Engine.h"
 #include "SimpleEngine/Core/Logging/Logging.h"
 #include "SimpleEngine/Core/Reflection/ReflectMacros.h"
 #include "SimpleEngine/Core/Subsystem/SubsystemRegistration.h"
@@ -11,8 +12,7 @@
 
 namespace se
 {
-SE_REGISTER_SUBSYSTEM(WindowSubsystem)
-    .DependsOn<EventSubsystem>();
+SE_REGISTER_SUBSYSTEM(WindowSubsystem);
 
 
 bool WindowSubsystem::Initialize()
@@ -26,12 +26,18 @@ bool WindowSubsystem::Initialize()
     }
     ConsoleLog(ELogLevel::Info, "SDL_InitSubSystem(VIDEO) succeeded");
 
-    // EventSubsystem의 raw SDL 이벤트를 구독
-    EventSubsystem& event_subsystem = GetSubsystemChecked<EventSubsystem>();
-    sdl_event_handle = event_subsystem.on_sdl_event.Add([this](const SDL_Event& event)
+    // raw SDL 이벤트를 구독
+    if (ApplicationEvents* events = Engine::Get().GetApplicationEvents())
     {
-        OnSDLEvent(event);
-    });
+        sdl_event_handle = events->on_sdl_event.Add([this](const SDL_Event& event)
+        {
+            OnSDLEvent(event);
+        });
+    }
+    else
+    {
+        ConsoleLog(ELogLevel::Warning, "WindowSubsystem: ApplicationEvents가 없어 SDL 이벤트를 구독하지 않습니다.");
+    }
 
     // PrepareWindow()로 메인 윈도우 설정이 준비되었으면 생성
     if (prepared_main_window_desc.HasValue())
