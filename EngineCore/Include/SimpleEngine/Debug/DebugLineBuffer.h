@@ -5,8 +5,6 @@
 #include "SimpleEngine/Core/Math/Math.h"
 #include "SimpleEngine/Core/Reflection/ReflectMacros.h"
 #include "SimpleEngine/Core/Reflection/Registrar.h"
-#include "SimpleEngine/Core/Reflection/Rtti.h"
-#include "SimpleEngine/Core/Subsystem/SubsystemBase.h"
 #include "SimpleEngine/Graphics/Device/RID.h"
 
 #include "SDL3/SDL_gpu.h"
@@ -37,20 +35,20 @@ struct DebugLine
 };
 
 /**
- * 디버그 드로우 명령을 수집하고 GPU 업로드를 담당하는 서브시스템
+ * 디버그 드로우 명령을 수집하고 GPU 업로드를 담당합니다.
+ * RenderSubsystem이 소유합니다.
  */
-class SE_CORE_API DebugDrawSubsystem : public SubsystemBase
+class SE_CORE_API DebugLineBuffer
 {
-    friend struct ::se::Registrar<DebugDrawSubsystem>;
-
 public:
-    SE_RTTI(DebugDrawSubsystem)
-
     static constexpr u32 MAX_DEBUG_LINES = 16384;
 
 public:
-    virtual bool Initialize() override;
-    virtual void Release() override;
+    /** GPU 버퍼를 생성합니다. */
+    [[nodiscard]] bool Initialize(RenderDevice& in_render_device);
+
+    /** GPU 버퍼를 해제합니다. */
+    void Release();
 
 public:
     /** DebugLine을 이번 프레임 렌더에 등록합니다. (Thread-Safe) */
@@ -72,7 +70,6 @@ public:
 
 private:
     // DebugLine 등록 대기열
-    SE_ANNOTATE(pending_mutex, Ignore)
     TracyLockable(std::mutex, pending_mutex);
 
     Array<DebugLine> pending_lines;
@@ -81,15 +78,12 @@ private:
     Array<DebugLine> current_frame_lines;
 
     // GPU 리소스
-    SE_ANNOTATE(render_device, Ignore)
     RenderDevice* render_device = nullptr;
 
     RID vertex_buffer_rid;
 
-    SE_ANNOTATE(transfer_buffer, Ignore)
     SDL_GPUTransferBuffer* transfer_buffer = nullptr;
 };
 } // namespace se
 
 SE_DECLARE_REFLECTION(se::DebugLine, SE_CORE_API)
-SE_DECLARE_REFLECTION(se::DebugDrawSubsystem, SE_CORE_API)

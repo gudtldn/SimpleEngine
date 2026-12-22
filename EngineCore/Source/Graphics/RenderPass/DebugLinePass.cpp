@@ -1,6 +1,6 @@
 ﻿#include "SimpleEngine/Graphics/RenderPass/DebugLinePass.h"
 
-#include "SimpleEngine/Debug/DebugDrawSubsystem.h"
+#include "SimpleEngine/Debug/DebugLineBuffer.h"
 #include "SimpleEngine/Core/Math/Math.h"
 #include "SimpleEngine/Core/Reflection/ReflectMacros.h"
 #include "SimpleEngine/Graphics/Manager/PipelineCreateInfo.h"
@@ -14,12 +14,12 @@ namespace se
 using namespace se::math;
 
 DebugLinePass::DebugLinePass(
-    DebugDrawSubsystem& in_debug_subsystem,
+    DebugLineBuffer& in_debug_lines,
     const RenderView& in_render_view,
     RGTextureHandle in_color_target,
     RGTextureHandle in_depth_target
 )
-    : debug_subsystem(in_debug_subsystem)
+    : debug_lines(in_debug_lines)
     , render_view(in_render_view)
     , color_target_handle(in_color_target)
     , depth_target_handle(in_depth_target)
@@ -38,7 +38,7 @@ void DebugLinePass::Execute(RGExecutionContext& context)
     SDL_GPUCommandBuffer* cmd = context.GetCommandBuffer();
 
     // 이번 프레임 라인을 GPU 버퍼에 업로드 (없으면 패스 전체 건너뜀)
-    const usize line_count = debug_subsystem.GetLineCount();
+    const usize line_count = debug_lines.GetLineCount();
     if (line_count == 0)
     {
         return;
@@ -163,7 +163,7 @@ void DebugLinePass::Execute(RGExecutionContext& context)
         SDL_PushGPUVertexUniformData(cmd, 0, &vpf, sizeof(vpf));
 
         const SDL_GPUBufferBinding vertex_binding = {
-            .buffer = debug_subsystem.GetVertexBuffer(),
+            .buffer = debug_lines.GetVertexBuffer(),
             .offset = 0,
         };
         SDL_BindGPUVertexBuffers(pass, 0, &vertex_binding, 1);
@@ -178,7 +178,7 @@ void DebugLinePass::Execute(RGExecutionContext& context)
 
 SE_REFLECT_BEGIN(se::DebugLinePass)
     SE_BASE(se::RenderPassBase)
-    SE_FIELD(debug_subsystem)
+    SE_FIELD(debug_lines)
     SE_FIELD(render_view)
     SE_FIELD(color_target_handle)
     SE_FIELD(depth_target_handle)

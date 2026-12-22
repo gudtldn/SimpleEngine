@@ -90,6 +90,10 @@ bool RenderSubsystem::Initialize()
     shader_bundle_source = std::make_unique<DdcShaderBundleSource>(se::GetSubsystemChecked<const AssetSubsystem>().GetDDC());
     pso_manager = std::make_unique<PSOManager>(*render_device, *shader_bundle_source);
     sampler_cache = std::make_unique<SamplerCache>(*render_device);
+    if (!debug_lines.Initialize(*render_device))
+    {
+        return false;
+    }
 
     // 동적 윈도우 생성/파괴에 대응하기 위해 Delegate 구독
     WindowSubsystem& window_subsystem_mut = se::GetSubsystemChecked<WindowSubsystem>();
@@ -122,6 +126,7 @@ void RenderSubsystem::Release()
     WindowSubsystem* window_subsystem = se::GetSubsystem<WindowSubsystem>();
 
     // GPU Resource 해제
+    debug_lines.Release();
     render_device->FlushAllDestructions();
 
     render_graph_builder.reset();
@@ -304,6 +309,7 @@ SE_REFLECT_BEGIN(se::RenderSubsystem)
     SE_FIELD(pso_manager)
     SE_FIELD(sampler_cache)
     SE_FIELD(resource_manager)
+    SE_FIELD(debug_lines)
     SE_FIELD(window_created_handle)
     SE_FIELD(window_destroyed_handle)
 SE_REFLECT_END()

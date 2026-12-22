@@ -25,7 +25,6 @@
 #include "SimpleEngine/Core/HAL/WindowSubsystem.h"
 #include "SimpleEngine/Core/Logging/LogBackendManager.h"
 #include "SimpleEngine/Core/Logging/Logging.h"
-#include "SimpleEngine/Debug/DebugDrawSubsystem.h"
 #include "SimpleEngine/ECS/EntitySubsystem.h"
 #include "SimpleEngine/ECS/Components/GlobalTransformComponent.h"
 #include "SimpleEngine/ECS/Components/StaticMeshComponent.h"
@@ -124,7 +123,7 @@ void EditorApplication::Render()
 
     PickSubsystem* pick_subsystem = se::GetSubsystem<PickSubsystem>();
 
-    const RenderSubsystem* render_subsystem = se::GetSubsystem<RenderSubsystem>();
+    RenderSubsystem* render_subsystem = se::GetSubsystem<RenderSubsystem>();
     if (!render_subsystem)
     {
         return;
@@ -215,18 +214,15 @@ void EditorApplication::Render()
 
         if (any_aabb)
         {
-            if (DebugDrawSubsystem* debug = se::GetSubsystem<DebugDrawSubsystem>())
-            {
-                const World& world = entity_subsystem.GetMainWorld().GetWorld();
-                const Query query = world.CreateQuery<Entity, const GlobalTransformComponent&, const StaticMeshComponent&>();
+            const World& world = entity_subsystem.GetMainWorld().GetWorld();
+            const Query query = world.CreateQuery<Entity, const GlobalTransformComponent&, const StaticMeshComponent&>();
 
-                for (const auto [entity, tf, mc] : query)
+            for (const auto [entity, tf, mc] : query)
+            {
+                AssetHandle<StaticMesh> mesh = asset_subsystem.Find<StaticMesh>(mc.mesh_id);
+                if (mesh && mesh->bounds.IsValid())
                 {
-                    AssetHandle<StaticMesh> mesh = asset_subsystem.Find<StaticMesh>(mc.mesh_id);
-                    if (mesh && mesh->bounds.IsValid())
-                    {
-                        debug->DrawAABB(mesh->bounds, tf.value, LinearColor{ 0.f, 1.f, 0.f, 1.f });
-                    }
+                    render_subsystem->GetDebugLines().DrawAABB(mesh->bounds, tf.value, LinearColor{ 0.f, 1.f, 0.f, 1.f });
                 }
             }
         }
@@ -249,10 +245,7 @@ void EditorApplication::Render()
         {
             ExecuteGpuUploads(cmd, frame_packet);
 
-            if (DebugDrawSubsystem* debug_subsystem = se::GetSubsystem<DebugDrawSubsystem>())
-            {
-                debug_subsystem->UploadToGpu(cmd);
-            }
+            render_subsystem->GetDebugLines().UploadToGpu(cmd);
 
             for (const ViewportRenderInput& input : viewport_inputs)
             {
@@ -310,12 +303,9 @@ void EditorApplication::Render()
                 builder.AddPass<WorldGridPass>(input.view_mode, render_view, color_handle, depth_handle);
 
                 // Debug Line 렌더링
-                if (DebugDrawSubsystem* debug_subsystem = se::GetSubsystem<DebugDrawSubsystem>())
-                {
-                    builder.AddPass<se::DebugLinePass>(
-                        *debug_subsystem, render_view, color_handle, depth_handle
-                    );
-                }
+                builder.AddPass<se::DebugLinePass>(
+                    render_subsystem->GetDebugLines(), render_view, color_handle, depth_handle
+                );
 
                 // 기즈모 렌더링
                 if (input.gizmo_draw_list)

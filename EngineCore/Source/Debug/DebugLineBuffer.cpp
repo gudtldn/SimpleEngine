@@ -1,9 +1,8 @@
-﻿#include "SimpleEngine/Debug/DebugDrawSubsystem.h"
+﻿#include "SimpleEngine/Debug/DebugLineBuffer.h"
 
 #include "SimpleEngine/Core/Logging/Logging.h"
 #include "SimpleEngine/Core/Math/MathReflection.h"
 #include "SimpleEngine/Core/Reflection/ReflectMacros.h"
-#include "SimpleEngine/Core/Subsystem/SubsystemRegistration.h"
 #include "SimpleEngine/Debug/DebugDraw.h"
 #include "SimpleEngine/Graphics/RenderSubsystem.h"
 #include "SimpleEngine/Graphics/Device/RenderDevice.h"
@@ -12,12 +11,9 @@
 
 namespace se
 {
-SE_REGISTER_SUBSYSTEM(DebugDrawSubsystem)
-    .DependsOn<RenderSubsystem>();
-
-bool DebugDrawSubsystem::Initialize()
+bool DebugLineBuffer::Initialize(RenderDevice& in_render_device)
 {
-    render_device = &GetSubsystemChecked<RenderSubsystem>().GetRenderDevice();
+    render_device = &in_render_device;
 
     constexpr u32 BUFFER_SIZE = static_cast<usize>(MAX_DEBUG_LINES * 2) * sizeof(DebugVertex);
     vertex_buffer_rid = render_device->CreateBuffer({
@@ -27,7 +23,7 @@ bool DebugDrawSubsystem::Initialize()
 
     if (!render_device->IsValidBuffer(vertex_buffer_rid))
     {
-        ConsoleLog(ELogLevel::Error, "DebugDrawSubsystem: Failed to create vertex buffer");
+        ConsoleLog(ELogLevel::Error, "DebugLineBuffer: Failed to create vertex buffer");
         return false;
     }
 
@@ -39,14 +35,14 @@ bool DebugDrawSubsystem::Initialize()
 
     if (!transfer_buffer)
     {
-        ConsoleLog(ELogLevel::Error, "DebugDrawSubsystem: Failed to create transfer buffer: {}", SDL_GetError());
+        ConsoleLog(ELogLevel::Error, "DebugLineBuffer: Failed to create transfer buffer: {}", SDL_GetError());
         return false;
     }
 
     return true;
 }
 
-void DebugDrawSubsystem::Release()
+void DebugLineBuffer::Release()
 {
     if (render_device)
     {
@@ -69,7 +65,7 @@ void DebugDrawSubsystem::Release()
     render_device = nullptr;
 }
 
-void DebugDrawSubsystem::DrawLine(
+void DebugLineBuffer::DrawLine(
     const Vector3& start,
     const Vector3& end,
     const LinearColor& color,
@@ -84,7 +80,7 @@ void DebugDrawSubsystem::DrawLine(
     pending_lines.Push({ .start = start, .end = end, .color = color, .duration = duration });
 }
 
-void DebugDrawSubsystem::DrawLines(ArrayView<const DebugLine> lines)
+void DebugLineBuffer::DrawLines(ArrayView<const DebugLine> lines)
 {
     std::scoped_lock lock{ pending_mutex };
     for (const DebugLine& line : lines)
@@ -97,7 +93,7 @@ void DebugDrawSubsystem::DrawLines(ArrayView<const DebugLine> lines)
     }
 }
 
-void DebugDrawSubsystem::DrawAABB(const AABBf& aabb, const Matrix4x4& model, const LinearColor& color)
+void DebugLineBuffer::DrawAABB(const AABBf& aabb, const Matrix4x4& model, const LinearColor& color)
 {
     const Vector3f mn = aabb.min;
     const Vector3f mx = aabb.max;
@@ -129,7 +125,7 @@ void DebugDrawSubsystem::DrawAABB(const AABBf& aabb, const Matrix4x4& model, con
     }
 }
 
-void DebugDrawSubsystem::UploadToGpu(SDL_GPUCommandBuffer* cmd)
+void DebugLineBuffer::UploadToGpu(SDL_GPUCommandBuffer* cmd)
 {
     // 현재 프레임에 등록된 DebugLine을 Swap (이후 DrawLine 호출은 다음 프레임에 반영)
     {
@@ -165,7 +161,7 @@ void DebugDrawSubsystem::UploadToGpu(SDL_GPUCommandBuffer* cmd)
     }
     else
     {
-        ConsoleLog(ELogLevel::Warning, "DebugDrawSubsystem: Failed to map transfer buffer: {}", SDL_GetError());
+        ConsoleLog(ELogLevel::Warning, "DebugLineBuffer: Failed to map transfer buffer: {}", SDL_GetError());
         return;
     }
 
@@ -181,7 +177,7 @@ void DebugDrawSubsystem::UploadToGpu(SDL_GPUCommandBuffer* cmd)
     SDL_EndGPUCopyPass(copy_pass);
 }
 
-SDL_GPUBuffer* DebugDrawSubsystem::GetVertexBuffer() const
+SDL_GPUBuffer* DebugLineBuffer::GetVertexBuffer() const
 {
     if (const auto resource = render_device->GetBuffer(vertex_buffer_rid))
     {
@@ -192,17 +188,17 @@ SDL_GPUBuffer* DebugDrawSubsystem::GetVertexBuffer() const
 
 void DrawDebugLine(const Vector3& start, const Vector3& end, const LinearColor& color, f32 duration)
 {
-    if (DebugDrawSubsystem* debug = GetSubsystem<DebugDrawSubsystem>())
+    if (RenderSubsystem* render = GetSubsystem<RenderSubsystem>())
     {
-        debug->DrawLine(start, end, color, duration);
+        render->GetDebugLines().DrawLine(start, end, color, duration);
     }
 }
 
 void DrawDebugLines(ArrayView<const DebugLine> lines)
 {
-    if (DebugDrawSubsystem* debug = GetSubsystem<DebugDrawSubsystem>())
+    if (RenderSubsystem* render = GetSubsystem<RenderSubsystem>())
     {
-        debug->DrawLines(lines);
+        render->GetDebugLines().DrawLines(lines);
     }
 }
 
@@ -218,14 +214,4 @@ SE_REFLECT_BEGIN(se::DebugLine)
     SE_FIELD(end)
     SE_FIELD(color)
     SE_FIELD(duration)
-SE_REFLECT_END()
-
-SE_REFLECT_BEGIN(se::DebugDrawSubsystem)
-    SE_BASE(se::SubsystemBase)
-    SE_FIELD(pending_mutex)
-    SE_FIELD(pending_lines)
-    SE_FIELD(current_frame_lines)
-    SE_FIELD(render_device)
-    SE_FIELD(vertex_buffer_rid)
-    SE_FIELD(transfer_buffer)
 SE_REFLECT_END()

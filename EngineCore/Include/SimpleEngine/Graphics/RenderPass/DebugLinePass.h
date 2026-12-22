@@ -11,7 +11,7 @@
 // forward declaration
 namespace se
 {
-class DebugDrawSubsystem;
+class DebugLineBuffer;
 }
 
 namespace se
@@ -31,7 +31,7 @@ public:
     SE_RTTI(DebugLinePass)
 
     DebugLinePass(
-        DebugDrawSubsystem& in_debug_subsystem,
+        DebugLineBuffer& in_debug_lines,
         const RenderView& in_render_view,
         RGTextureHandle in_color_target,
         RGTextureHandle in_depth_target
@@ -41,8 +41,8 @@ public:
     virtual void Execute(RGExecutionContext& context) override;
 
 private:
-    SE_ANNOTATE(debug_subsystem, Ignore)
-    DebugDrawSubsystem& debug_subsystem;
+    SE_ANNOTATE(debug_lines, Ignore)
+    DebugLineBuffer& debug_lines;
     RenderView render_view;
     RGTextureHandle color_target_handle;
     RGTextureHandle depth_target_handle;
