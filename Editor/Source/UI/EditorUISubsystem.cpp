@@ -11,7 +11,7 @@
 #include "Panels/ViewportPanel.h"
 #include "Panels/WorldResourcePanel.h"
 #include "SimpleEditor/UI/EditorUISettings.h"
-#include "SimpleEditor/Core/SelectionSubsystem.h"
+#include "SimpleEditor/Core/EditorContextSubsystem.h"
 
 #include "SimpleEngine/App/Application.h"
 #include "SimpleEngine/Core/Concurrency/JobSystem.h"
@@ -44,7 +44,7 @@ SE_REGISTER_SUBSYSTEM(EditorUISubsystem)
     .DependsOn<
         WindowSubsystem,
         RenderSubsystem,
-        SelectionSubsystem
+        EditorContextSubsystem
     >()
     .UpdateDependsOn<EntitySubsystem>();
 

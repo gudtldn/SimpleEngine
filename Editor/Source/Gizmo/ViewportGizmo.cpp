@@ -1,33 +1,27 @@
-#include "SimpleEditor/Gizmo/GizmoSubsystem.h"
+#include "SimpleEditor/Gizmo/ViewportGizmo.h"
 
 #include "SimpleEditor/Camera/EditorCameraState.h"
-#include "SimpleEditor/Core/SelectionSubsystem.h"
+#include "SimpleEditor/Core/EditorContextSubsystem.h"
 #include "SimpleEditor/UI/EditorViewportSubsystem.h"
 
 #include "SimpleEngine/Core/Input/InputSubsystem.h"
 #include "SimpleEngine/Core/Input/MouseButton.h"
 #include "SimpleEngine/Core/Math/TransformUtility.h"
-#include "SimpleEngine/Core/Reflection/ReflectMacros.h"
-#include "SimpleEngine/Core/Subsystem/SubsystemRegistration.h"
 #include "SimpleEngine/ECS/Components/GlobalTransformComponent.h"
 #include "SimpleEngine/ECS/Components/ParentComponent.h"
 #include "SimpleEngine/ECS/Components/TransformComponent.h"
 #include "SimpleEngine/ECS/EntitySubsystem.h"
-#include "SimpleEngine/Graphics/RenderSubsystem.h"
 #include "SimpleEngine/Utility/SubsystemUtils.h"
 
+#include <ranges>
 #include <utility>
 
 
 namespace se::editor
 {
-SE_REGISTER_SUBSYSTEM(GizmoSubsystem)
-    .DependsOn<RenderSubsystem, SelectionSubsystem>()
-    .UpdateDependsOn<EditorViewportSubsystem>();
-
-bool GizmoSubsystem::Initialize()
+bool ViewportGizmo::Initialize(RenderDevice& in_render_device)
 {
-    render_device = &GetSubsystemChecked<RenderSubsystem>().GetRenderDevice();
+    render_device = &in_render_device;
 
     // 1x1 R32_UINT pick 텍스쳐
     constexpr SDL_GPUTextureCreateInfo TEX_INFO = {
@@ -55,8 +49,13 @@ bool GizmoSubsystem::Initialize()
     return download_buffer != nullptr;
 }
 
-void GizmoSubsystem::Release()
+void ViewportGizmo::Release()
 {
+    if (!render_device)
+    {
+        return;
+    }
+
     if (download_buffer)
     {
         SDL_ReleaseGPUTransferBuffer(render_device->GetRawDevice(), std::exchange(download_buffer, nullptr));
@@ -66,9 +65,10 @@ void GizmoSubsystem::Release()
         render_device->DestroyTexture(std::exchange(pick_texture_rid, {}));
     }
     draw_lists.Clear();
+    render_device = nullptr;
 }
 
-void GizmoSubsystem::DrawGizmos()
+void ViewportGizmo::DrawGizmos(const EditorViewportSubsystem& viewport_subsystem)
 {
     // 모든 draw list 초기화
     for (const auto& list : draw_lists | std::views::values)
@@ -76,15 +76,15 @@ void GizmoSubsystem::DrawGizmos()
         list->Clear();
     }
 
-    const auto [selection_subsystem, entity_subsystem, viewport_subsystem] =
-        se::GetSubsystems<const SelectionSubsystem, const EntitySubsystem, const EditorViewportSubsystem>();
+    const auto [editor_context, entity_subsystem] =
+        se::GetSubsystems<const EditorContextSubsystem, const EntitySubsystem>();
 
-    if (!selection_subsystem || !entity_subsystem || !viewport_subsystem)
+    if (!editor_context || !entity_subsystem)
     {
         return;
     }
 
-    const auto selected_entity_opt = selection_subsystem->GetSelection().GetPrimarySelectedEntity();
+    const auto selected_entity_opt = editor_context->GetSelection().GetPrimarySelectedEntity();
     if (!selected_entity_opt)
     {
         return;
@@ -100,7 +100,7 @@ void GizmoSubsystem::DrawGizmos()
     const Vector3 center = math::transform_utility::DecomposeTranslation(global_tf->value);
 
     // 각 뷰포트별로 해당 뷰포트의 기즈모 모드/좌표계로 기즈모를 조립
-    for (const auto& [viewport_id, state] : viewport_subsystem->GetViewports())
+    for (const auto& [viewport_id, state] : viewport_subsystem.GetViewports())
     {
         GizmoDrawList& list = GetOrCreateDrawList(viewport_id);
         list.SetCenter(center);
@@ -118,7 +118,7 @@ void GizmoSubsystem::DrawGizmos()
     }
 }
 
-void GizmoSubsystem::PerformPick()
+void ViewportGizmo::PerformPick()
 {
     if (!pick_texture_rid || !download_buffer)
     {
@@ -193,7 +193,7 @@ void GizmoSubsystem::PerformPick()
     renderer.SetHighlightAxis(hovered_axis);
 }
 
-SDL_GPUTexture* GizmoSubsystem::GetPickTexture() const
+SDL_GPUTexture* ViewportGizmo::GetPickTexture() const
 {
     if (const auto resource = render_device->GetTexture(pick_texture_rid))
     {
@@ -202,23 +202,23 @@ SDL_GPUTexture* GizmoSubsystem::GetPickTexture() const
     return nullptr;
 }
 
-void GizmoSubsystem::Update(f64 /*delta_time*/)
+void ViewportGizmo::Update(EditorViewportSubsystem& viewport_subsystem)
 {
-    HandleInteraction();
+    HandleInteraction(viewport_subsystem);
 }
 
-void GizmoSubsystem::HandleInteraction()
+void ViewportGizmo::HandleInteraction(EditorViewportSubsystem& viewport_subsystem)
 {
-    const auto [selection_subsystem, entity_subsystem, viewport_subsystem, input_subsystem] =
-        se::GetSubsystems<SelectionSubsystem, EntitySubsystem, EditorViewportSubsystem, const InputSubsystem>();
+    const auto [editor_context, entity_subsystem, input_subsystem] =
+        se::GetSubsystems<EditorContextSubsystem, EntitySubsystem, const InputSubsystem>();
 
-    if (!selection_subsystem || !entity_subsystem || !viewport_subsystem || !input_subsystem)
+    if (!editor_context || !entity_subsystem || !input_subsystem)
     {
         return;
     }
 
     // 카메라 조작 중에는 기즈모 드래그 차단
-    if (viewport_subsystem->IsAnyCameraActive())
+    if (viewport_subsystem.IsAnyCameraActive())
     {
         if (interaction.IsDragging())
         {
@@ -227,7 +227,7 @@ void GizmoSubsystem::HandleInteraction()
         return;
     }
 
-    const auto selected_entity = selection_subsystem->GetSelection().GetPrimarySelectedEntity();
+    const auto selected_entity = editor_context->GetSelection().GetPrimarySelectedEntity();
     if (!selected_entity)
     {
         if (interaction.IsDragging())
@@ -237,7 +237,7 @@ void GizmoSubsystem::HandleInteraction()
         return;
     }
 
-    const auto vp_info = viewport_subsystem->GetFocusedViewportInfo();
+    const auto vp_info = viewport_subsystem.GetFocusedViewportInfo();
     if (!vp_info)
     {
         return;
@@ -248,7 +248,7 @@ void GizmoSubsystem::HandleInteraction()
     // (클릭 시 ImGui가 해당 뷰포트를 자동 focus하므로, 이후 업데이트는 focused 뷰포트 사용)
     if (!interaction.IsDragging() && input_subsystem->IsMouseButtonPressed(EMouseButton::Left) && hovered_axis != EGizmoAxis::None)
     {
-        const auto hovered_vp = viewport_subsystem->GetHoveredViewportInfo();
+        const auto hovered_vp = viewport_subsystem.GetHoveredViewportInfo();
         if (!hovered_vp)
         {
             return;
@@ -328,8 +328,8 @@ void GizmoSubsystem::HandleInteraction()
             // Shift+드래그: 카메라가 이동량만큼 따라감
             if (input_subsystem->HasModifier(EModifier::Shift))
             {
-                const StringName focused_id = viewport_subsystem->GetFocusedViewportId();
-                if (const auto camera = viewport_subsystem->GetViewportCamera(focused_id))
+                const StringName focused_id = viewport_subsystem.GetFocusedViewportId();
+                if (const auto camera = viewport_subsystem.GetViewportCamera(focused_id))
                 {
                     // 카메라 이동에 의한 ray 원점 변화를 드래그 기준점에 반영
                     camera->position += result.translation_delta;
@@ -363,7 +363,7 @@ void GizmoSubsystem::HandleInteraction()
     }
 }
 
-Optional<GizmoDrawList&> GizmoSubsystem::FindDrawList(const StringName& viewport_id)
+Optional<GizmoDrawList&> ViewportGizmo::FindDrawList(const StringName& viewport_id)
 {
     return draw_lists.Find(viewport_id).Map([](auto& list) -> GizmoDrawList&
     {
@@ -371,7 +371,7 @@ Optional<GizmoDrawList&> GizmoSubsystem::FindDrawList(const StringName& viewport
     });
 }
 
-Optional<const GizmoDrawList&> GizmoSubsystem::FindDrawList(const StringName& viewport_id) const
+Optional<const GizmoDrawList&> ViewportGizmo::FindDrawList(const StringName& viewport_id) const
 {
     return draw_lists.Find(viewport_id).Map([](const auto& list) -> const GizmoDrawList&
     {
@@ -379,7 +379,7 @@ Optional<const GizmoDrawList&> GizmoSubsystem::FindDrawList(const StringName& vi
     });
 }
 
-GizmoDrawList& GizmoSubsystem::GetOrCreateDrawList(const StringName& viewport_id)
+GizmoDrawList& ViewportGizmo::GetOrCreateDrawList(const StringName& viewport_id)
 {
     return *draw_lists.Entry(viewport_id).OrInsertWith([this]
     {
@@ -388,15 +388,3 @@ GizmoDrawList& GizmoSubsystem::GetOrCreateDrawList(const StringName& viewport_id
 }
 } // namespace se::editor
 
-
-SE_REFLECT_BEGIN(se::editor::GizmoSubsystem)
-    SE_BASE(se::SubsystemBase)
-    SE_BASE(se::IUpdatable)
-    SE_FIELD(draw_lists)
-    SE_FIELD(renderer)
-    SE_FIELD(interaction)
-    SE_FIELD(render_device)
-    SE_FIELD(download_buffer)
-    SE_FIELD(pick_texture_rid)
-    SE_FIELD(hovered_axis)
-SE_REFLECT_END()

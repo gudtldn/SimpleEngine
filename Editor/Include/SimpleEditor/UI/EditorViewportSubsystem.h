@@ -2,7 +2,9 @@
 
 #include "SimpleEditor/EditorCommon.h"
 #include "SimpleEditor/Camera/EditorCameraState.h"
+#include "SimpleEditor/Gizmo/ViewportGizmo.h"
 #include "SimpleEditor/Gizmo/GizmoTypes.h"
+#include "SimpleEditor/Picking/ViewportPicker.h"
 #include "SimpleEditor/UI/ViewModeTypes.h"
 
 #include "SimpleEngine/Core/Reflection/ReflectMacros.h"
@@ -17,10 +19,15 @@
 // forward declaration
 namespace se
 {
+class EntitySubsystem;
 class InputSubsystem;
 class RenderDevice;
-namespace editor{ class ViewportPanel; }
-}
+namespace editor
+{
+class EditorContextSubsystem;
+class ViewportPanel;
+} // namespace editor
+} // namespace se
 
 
 namespace se::editor
@@ -75,6 +82,15 @@ public:
     //~ Begin IUpdatable
     virtual void Update(f64 delta_time) override;
     //~ End IUpdatable
+
+public:
+    /** 기즈모 접근자 */
+    [[nodiscard]] ViewportGizmo& GetGizmo() { return gizmo; }
+    [[nodiscard]] const ViewportGizmo& GetGizmo() const { return gizmo; }
+
+    /** 엔티티 피커 접근자 */
+    [[nodiscard]] ViewportPicker& GetPicker() { return picker; }
+    [[nodiscard]] const ViewportPicker& GetPicker() const { return picker; }
 
 public:
     /**
@@ -153,10 +169,30 @@ public:
     [[nodiscard]] Optional<EditorCameraState&> GetViewportCamera(const StringName& viewport_id);
 
 private:
+    /** 좌클릭 시 커서 아래 Entity를 선택합니다. */
+    void HandleClickSelection();
+
+    /** Delete 키를 누르면 선택된 Entity를 삭제합니다. */
+    void HandleDeleteShortcut();
+
+private:
     SE_ANNOTATE(input_subsystem, Ignore)
     InputSubsystem* input_subsystem = nullptr;
+
     SE_ANNOTATE(render_device, Ignore)
     RenderDevice* render_device = nullptr;
+
+    SE_ANNOTATE(entity_subsystem, Ignore)
+    EntitySubsystem* entity_subsystem = nullptr;
+
+    SE_ANNOTATE(editor_context, Ignore)
+    EditorContextSubsystem* editor_context = nullptr;
+
+    SE_ANNOTATE(gizmo, Ignore)
+    ViewportGizmo gizmo;
+
+    SE_ANNOTATE(picker, Ignore)
+    ViewportPicker picker;
 
     HashMap<StringName, ViewportState> viewports;
 

@@ -1,12 +1,15 @@
 #include "SimpleEditor/UI/EditorViewportSubsystem.h"
-#include "SimpleEditor/Gizmo/GizmoSubsystem.h"
+#include "SimpleEditor/Core/EditorContextSubsystem.h"
 
 #include "SimpleEngine/Core/Input/InputSubsystem.h"
 #include "SimpleEngine/Core/Math/MathReflection.h"
 #include "SimpleEngine/Core/Math/TransformUtility.h"
 #include "SimpleEngine/Core/Reflection/ReflectMacros.h"
 #include "SimpleEngine/Core/Subsystem/SubsystemRegistration.h"
+#include "SimpleEngine/ECS/EntityPickId.h"
 #include "SimpleEngine/ECS/EntitySubsystem.h"
+#include "SimpleEngine/ECS/World.h"
+#include "SimpleEngine/ECS/Components/ParentComponent.h"
 #include "SimpleEngine/Graphics/Device/RenderDevice.h"
 #include "SimpleEngine/Graphics/RenderSubsystem.h"
 #include "SimpleEngine/Utility/SubsystemUtils.h"
@@ -23,17 +26,24 @@ using namespace se::math;
 SE_REGISTER_SUBSYSTEM(EditorViewportSubsystem)
     .DependsOn<RenderSubsystem>()
     .DependsOn<InputSubsystem>()
+    .DependsOn<EntitySubsystem>()
+    .DependsOn<EditorContextSubsystem>()
     .UpdateDependsOn<EntitySubsystem>();
 
 bool EditorViewportSubsystem::Initialize()
 {
     input_subsystem = &GetSubsystemChecked<InputSubsystem>();
+    entity_subsystem = &GetSubsystemChecked<EntitySubsystem>();
+    editor_context = &GetSubsystemChecked<EditorContextSubsystem>();
     render_device = &GetSubsystemChecked<RenderSubsystem>().GetRenderDevice();
-    return true;
+    return gizmo.Initialize(*render_device) && picker.Initialize(*render_device);
 }
 
 void EditorViewportSubsystem::Release()
 {
+    gizmo.Release();
+    picker.Release();
+
     if (render_device)
     {
         for (const ViewportState& state : viewports | std::views::values)
@@ -47,6 +57,8 @@ void EditorViewportSubsystem::Release()
     viewports.Clear();
     render_device = nullptr;
     input_subsystem = nullptr;
+    entity_subsystem = nullptr;
+    editor_context = nullptr;
 }
 
 void EditorViewportSubsystem::Update(f64 delta_time)
@@ -178,10 +190,7 @@ void EditorViewportSubsystem::Update(f64 delta_time)
     // 기즈모 모드/좌표계 단축키 (카메라 비활성 + 텍스트 입력 아닐 때)
     if (active_camera_viewport == StringName::None && !ImGui::GetIO().WantTextInput)
     {
-        const GizmoSubsystem* gizmo = se::GetSubsystem<const GizmoSubsystem>();
-        const bool is_dragging = gizmo && gizmo->IsDragging();
-
-        if (focused_viewport != StringName::None && !is_dragging)
+        if (focused_viewport != StringName::None && !gizmo.IsDragging())
         {
             if (input_subsystem->IsKeyPressed(EKeyCode::W))
             {
@@ -280,6 +289,105 @@ void EditorViewportSubsystem::Update(f64 delta_time)
         state.render_view.near_plane = camera.near_plane;
         state.render_view.far_plane = camera.far_plane;
         state.render_view.fov_y = camera.fov_y;
+    }
+
+    // 갱신된 카메라 행렬을 기준으로 기즈모 드래그를 처리
+    gizmo.Update(*this);
+
+    // 기즈모 드래그 여부가 갱신된 뒤에 클릭 선택을 처리
+    HandleClickSelection();
+    HandleDeleteShortcut();
+}
+
+void EditorViewportSubsystem::HandleDeleteShortcut()
+{
+    // 카메라 조작 중에는 처리하지 않음
+    if (IsAnyCameraActive())
+    {
+        return;
+    }
+
+    // 텍스트 입력 중에는 처리하지 않음 (이름 변경 등)
+    if (ImGui::GetIO().WantTextInput)
+    {
+        return;
+    }
+
+    // 에디터 윈도우가 포커스 상태가 아니면 처리하지 않음
+    if (!ImGui::IsWindowFocused(ImGuiFocusedFlags_AnyWindow))
+    {
+        return;
+    }
+
+    if (input_subsystem->IsKeyPressed(EKeyCode::Delete))
+    {
+        editor_context->DeleteSelectedEntities();
+    }
+}
+
+void EditorViewportSubsystem::HandleClickSelection()
+{
+    // 카메라 조작 중에는 선택 처리하지 않음
+    if (IsAnyCameraActive())
+    {
+        return;
+    }
+
+    // 기즈모 드래그 중에는 선택 처리하지 않음
+    if (gizmo.IsDragging())
+    {
+        return;
+    }
+
+    // 좌클릭 시에만
+    if (!input_subsystem->IsMouseButtonPressed(EMouseButton::Left))
+    {
+        return;
+    }
+
+    // 기즈모 축에 호버 중이면 기즈모 인터랙션 -> 선택 로직 건너뜀
+    if (gizmo.GetHoveredAxis() != EGizmoAxis::None)
+    {
+        return;
+    }
+
+    // 호버된 뷰포트가 없으면 처리하지 않음
+    if (!GetHoveredViewportInfo().HasValue())
+    {
+        return;
+    }
+
+    const EntityPickId pick_id = picker.GetPickId();
+    if (const auto decoded_id = pick_id.Decode())
+    {
+        World& world = entity_subsystem->GetMainWorld().GetWorld();
+        if (const auto resolved = world.TryResolveEntity(*decoded_id))
+        {
+            // pick된 entity(메시 자식)로부터 root entity까지 부모 체인 탐색
+            // TODO: drill-down 구현 - root가 이미 선택된 상태에서 재클릭 시 자식 선택
+            Entity target = *resolved;
+            while (const auto parent = world.TryGetComponent<ParentComponent>(target))
+            {
+                if (!world.IsEntityAlive(parent->parent))
+                {
+                    break;
+                }
+                target = parent->parent;
+            }
+
+            const bool clear_others = !input_subsystem->HasModifier(EModifier::Ctrl);
+            editor_context->GetSelection().SelectEntity(target, clear_others);
+        }
+        else
+        {
+            // stale entity id (이미 삭제됨) -> 빈 공간 클릭과 동일 처리
+            editor_context->GetSelection().ClearSelection();
+        }
+    }
+    else
+    {
+        // 빈 공간 클릭 -> 선택 해제
+        editor_context->GetSelection().ClearSelection();
     }
 }
 
@@ -515,6 +623,10 @@ SE_REFLECT_BEGIN(se::editor::EditorViewportSubsystem)
     SE_BASE(se::IUpdatable)
     SE_FIELD(input_subsystem)
     SE_FIELD(render_device)
+    SE_FIELD(entity_subsystem)
+    SE_FIELD(editor_context)
+    SE_FIELD(gizmo)
+    SE_FIELD(picker)
     SE_FIELD(viewports)
     SE_FIELD(focused_viewport)
     SE_FIELD(active_camera_viewport)
