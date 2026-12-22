@@ -5,7 +5,7 @@
 #include "UI/ImGui/ImGuiString.h"
 
 #include "SimpleEditor/Asset/AssetMeta.h"
-#include "SimpleEditor/Core/SelectionSubsystem.h"
+#include "SimpleEditor/Core/EditorContextSubsystem.h"
 #include "SimpleEditor/UI/PropertyDrawer/PropertyDrawer.h"
 
 #include "SimpleEngine/Asset/AssetRegistry.h"
@@ -53,7 +53,7 @@ struct AssetItem
 namespace se::editor
 {
 AssetsBrowserPanel::AssetsBrowserPanel()
-    : editor_selection(GetSubsystemChecked<SelectionSubsystem>().GetSelection())
+    : editor_selection(GetSubsystemChecked<EditorContextSubsystem>().GetSelection())
     , editor_asset_subsystem(GetSubsystemChecked<EditorAssetSubsystem>())
 {
 }

@@ -2,7 +2,7 @@
 #include "SimpleEngine/Core/Reflection/TypeRegistry.h"
 #include "UI/ImGui/ImGuiWrapper.h"
 
-#include "SimpleEditor/Core/SelectionSubsystem.h"
+#include "SimpleEditor/Core/EditorContextSubsystem.h"
 #include "SimpleEditor/UI/PropertyDrawer/PropertyDrawer.h"
 
 #include "SimpleEngine/Core/Math/Math.h"
@@ -27,13 +27,13 @@ const char* DetailPanel::GetName() const
 
 void DetailPanel::DrawContent()
 {
-    const auto [entity_subsystem, selection_subsystem] = GetSubsystems<EntitySubsystem, SelectionSubsystem>();
-    if (!(entity_subsystem && selection_subsystem))
+    const auto [entity_subsystem, editor_context] = GetSubsystems<EntitySubsystem, EditorContextSubsystem>();
+    if (!(entity_subsystem && editor_context))
     {
         return;
     }
 
-    const EditorSelection& selection = selection_subsystem->GetSelection();
+    const EditorSelection& selection = editor_context->GetSelection();
     const HashSet<Entity>& selected_entities = selection.GetSelectedEntities();
 
     ImGui::Text("Selected Entities Count: %llu", selected_entities.Len());

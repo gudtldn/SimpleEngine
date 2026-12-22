@@ -6,11 +6,8 @@
 #include "SimpleEditor/Gizmo/GizmoRenderer.h"
 #include "SimpleEditor/Gizmo/GizmoTypes.h"
 
-#include "SimpleEngine/Core/Reflection/ReflectMacros.h"
-#include "SimpleEngine/Core/Reflection/Registrar.h"
-#include "SimpleEngine/Core/Reflection/Rtti.h"
-#include "SimpleEngine/Core/Subsystem/IUpdatable.h"
-#include "SimpleEngine/Core/Subsystem/SubsystemBase.h"
+#include "SimpleEngine/Core/Container/HashMap.h"
+#include "SimpleEngine/Core/Types/StringName.h"
 #include "SimpleEngine/Graphics/Device/RenderDevice.h"
 
 #include "SDL3/SDL_gpu.h"
@@ -18,42 +15,41 @@
 
 namespace se::editor
 {
+class EditorViewportSubsystem;
+
 /**
- * 기즈모 렌더링 리소스를 소유하고 관리하는 Subsystem
+ * 뷰포트의 기즈모 렌더링 리소스와 드래그 상태를 관리합니다.
  * GizmoDrawList(GPU 버퍼) + GizmoRenderer(형상 조립)의 생명주기를 관리합니다.
  * GPU Color Picking용 텍스처와 Readback 버퍼도 소유합니다.
+ * EditorViewportSubsystem이 소유합니다.
  */
-class SE_EDITOR_API GizmoSubsystem : public SubsystemBase, public IUpdatable
+class SE_EDITOR_API ViewportGizmo
 {
-    friend struct ::se::Registrar<GizmoSubsystem>;
+public:
+    ViewportGizmo() = default;
+    ~ViewportGizmo() = default;
+
+    ViewportGizmo(const ViewportGizmo&) = delete;
+    ViewportGizmo& operator=(const ViewportGizmo&) = delete;
+    ViewportGizmo(ViewportGizmo&&) = default;
+    ViewportGizmo& operator=(ViewportGizmo&&) = default;
 
 public:
-    SE_RTTI(GizmoSubsystem)
+    /** pick 텍스처와 Readback 버퍼를 생성합니다. */
+    [[nodiscard]] bool Initialize(RenderDevice& in_render_device);
 
-    GizmoSubsystem() = default;
-    virtual ~GizmoSubsystem() override = default;
+    /** GPU 리소스를 해제합니다. */
+    void Release();
 
-    GizmoSubsystem(const GizmoSubsystem&) = delete;
-    GizmoSubsystem& operator=(const GizmoSubsystem&) = delete;
-    GizmoSubsystem(GizmoSubsystem&&) = default;
-    GizmoSubsystem& operator=(GizmoSubsystem&&) = default;
-
-public:
-    //~ Begin SubsystemBase
-    [[nodiscard]] virtual bool Initialize() override;
-    virtual void Release() override;
-    //~ End SubsystemBase
-
-    //~ Begin IUpdatable
-    virtual void Update(f64 delta_time) override;
-    //~ End IUpdatable
+    /** 마우스 입력에 따라 드래그를 갱신합니다. */
+    void Update(EditorViewportSubsystem& viewport_subsystem);
 
 public:
     /**
      * 이전 프레임 데이터를 초기화하고, 선택된 엔티티에 대한 기즈모를 그립니다.
      * 매 프레임 GPU 업로드 전에 호출해야 합니다.
      */
-    void DrawGizmos();
+    void DrawGizmos(const EditorViewportSubsystem& viewport_subsystem);
 
     /**
      * GPU Readback으로 pick 텍스처에서 ID를 읽어 hovered_axis를 갱신합니다.
@@ -90,24 +86,17 @@ private:
      * 마우스 입력을 확인하여 드래그 시작/업데이트/종료를 처리하고,
      * 결과 delta를 선택된 엔티티의 TransformComponent에 적용합니다.
      */
-    void HandleInteraction();
+    void HandleInteraction(EditorViewportSubsystem& viewport_subsystem);
 
 private:
-    SE_ANNOTATE(draw_lists, Ignore)
     HashMap<StringName, std::unique_ptr<GizmoDrawList>> draw_lists;
-    SE_ANNOTATE(renderer, Ignore)
     GizmoRenderer renderer;
-    SE_ANNOTATE(interaction, Ignore)
     GizmoInteraction interaction;
 
     // GPU Color Picking 리소스
-    SE_ANNOTATE(render_device, Ignore)
     RenderDevice* render_device = nullptr;
-    SE_ANNOTATE(download_buffer, Ignore)
     SDL_GPUTransferBuffer* download_buffer = nullptr;
     RID pick_texture_rid = {};
     EGizmoAxis hovered_axis = EGizmoAxis::None;
 };
 } // namespace se::editor
-
-SE_DECLARE_REFLECTION(se::editor::GizmoSubsystem, SE_EDITOR_API)

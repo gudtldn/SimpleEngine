@@ -1,21 +1,15 @@
-#include "SimpleEditor/Picking/PickSubsystem.h"
+#include "SimpleEditor/Picking/ViewportPicker.h"
 
-#include "SimpleEngine/Core/Reflection/ReflectMacros.h"
-#include "SimpleEngine/Core/Subsystem/SubsystemRegistration.h"
-#include "SimpleEngine/Graphics/RenderSubsystem.h"
-#include "SimpleEngine/Utility/SubsystemUtils.h"
+#include "SimpleEngine/Utility/Debug.h"
 
 #include <utility>
 
 
 namespace se::editor
 {
-SE_REGISTER_SUBSYSTEM(PickSubsystem)
-    .DependsOn<RenderSubsystem>();
-
-bool PickSubsystem::Initialize()
+bool ViewportPicker::Initialize(RenderDevice& in_render_device)
 {
-    render_device = &GetSubsystemChecked<RenderSubsystem>().GetRenderDevice();
+    render_device = &in_render_device;
 
     // 4바이트 download transfer buffer (GPU -> CPU readback)
     constexpr SDL_GPUTransferBufferCreateInfo TB_INFO = {
@@ -26,8 +20,13 @@ bool PickSubsystem::Initialize()
     return download_buffer != nullptr;
 }
 
-void PickSubsystem::Release()
+void ViewportPicker::Release()
 {
+    if (!render_device)
+    {
+        return;
+    }
+
     if (download_buffer)
     {
         SDL_ReleaseGPUTransferBuffer(render_device->GetRawDevice(), std::exchange(download_buffer, nullptr));
@@ -36,9 +35,12 @@ void PickSubsystem::Release()
     {
         render_device->DestroyTexture(std::exchange(entity_id_texture_rid, {}));
     }
+    texture_width = 0;
+    texture_height = 0;
+    render_device = nullptr;
 }
 
-void PickSubsystem::EnsureSize(u32 width, u32 height)
+void ViewportPicker::EnsureSize(u32 width, u32 height)
 {
     if (texture_width == width && texture_height == height)
     {
@@ -68,13 +70,13 @@ void PickSubsystem::EnsureSize(u32 width, u32 height)
     texture_height = height;
 }
 
-SDL_GPUTexture* PickSubsystem::GetOrCreateEntityIdTexture(u32 width, u32 height)
+SDL_GPUTexture* ViewportPicker::GetOrCreateEntityIdTexture(u32 width, u32 height)
 {
     EnsureSize(width, height);
     return GetEntityIdTexture();
 }
 
-void PickSubsystem::PerformPick(const Vector2f& cursor_pos)
+void ViewportPicker::PerformPick(const Vector2f& cursor_pos)
 {
     pick_id = EntityPickId::None();
 
@@ -129,7 +131,7 @@ void PickSubsystem::PerformPick(const Vector2f& cursor_pos)
     }
 }
 
-SDL_GPUTexture* PickSubsystem::GetEntityIdTexture() const
+SDL_GPUTexture* ViewportPicker::GetEntityIdTexture() const
 {
     if (const auto resource = render_device->GetTexture(entity_id_texture_rid))
     {
@@ -139,13 +141,3 @@ SDL_GPUTexture* PickSubsystem::GetEntityIdTexture() const
 }
 } // namespace se::editor
 
-
-SE_REFLECT_BEGIN(se::editor::PickSubsystem)
-    SE_BASE(se::SubsystemBase)
-    SE_FIELD(render_device)
-    SE_FIELD(entity_id_texture_rid)
-    SE_FIELD(download_buffer)
-    SE_FIELD(texture_width)
-    SE_FIELD(texture_height)
-    SE_FIELD(pick_id)
-SE_REFLECT_END()

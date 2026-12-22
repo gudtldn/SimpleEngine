@@ -5,8 +5,6 @@
 #include "Graphics/EditorUIPass.h"
 #include "SimpleEditor/Gizmo/GizmoPass.h"
 #include "SimpleEditor/Gizmo/GizmoPickPass.h"
-#include "SimpleEditor/Gizmo/GizmoSubsystem.h"
-#include "SimpleEditor/Picking/PickSubsystem.h"
 #include "SimpleEditor/UI/EditorUISubsystem.h"
 #include "SimpleEditor/UI/EditorViewportSubsystem.h"
 #include "SimpleEditor/WorldGrid/WorldGridPass.h"
@@ -114,14 +112,12 @@ void EditorApplication::Render()
 {
     Application::Render();
 
-    // 기즈모 업데이트: Clear + 선택된 엔티티에 대한 기즈모 렌더링
-    GizmoSubsystem* gizmo_subsystem = se::GetSubsystem<GizmoSubsystem>();
-    if (gizmo_subsystem)
-    {
-        gizmo_subsystem->DrawGizmos();
-    }
+    EditorViewportSubsystem& viewport_subsystem = se::GetSubsystemChecked<EditorViewportSubsystem>();
+    ViewportGizmo& gizmo = viewport_subsystem.GetGizmo();
+    ViewportPicker& picker = viewport_subsystem.GetPicker();
 
-    PickSubsystem* pick_subsystem = se::GetSubsystem<PickSubsystem>();
+    // 기즈모 업데이트: Clear + 선택된 엔티티에 대한 기즈모 렌더링
+    gizmo.DrawGizmos(viewport_subsystem);
 
     RenderSubsystem* render_subsystem = se::GetSubsystem<RenderSubsystem>();
     if (!render_subsystem)
@@ -129,8 +125,8 @@ void EditorApplication::Render()
         return;
     }
 
-    const auto [entity_subsystem, ui_subsystem, viewport_subsystem, asset_subsystem] =
-        se::GetSubsystemsChecked<const EntitySubsystem, const EditorUISubsystem, const EditorViewportSubsystem, AssetSubsystem>();
+    const auto [entity_subsystem, ui_subsystem, asset_subsystem] =
+        se::GetSubsystemsChecked<const EntitySubsystem, const EditorUISubsystem, AssetSubsystem>();
 
     // FramePacket 조립
     se::FramePacket frame_packet;
@@ -140,7 +136,7 @@ void EditorApplication::Render()
     Array<ViewportRenderInput> viewport_inputs;
     viewport_inputs.Reserve(viewport_subsystem.GetViewports().Len());
 
-    // PickSubsystem은 entity_id 텍스처를 하나만 소유하므로 프레임당 한 뷰포트에서만 피킹하도록
+    // ViewportPicker는 entity_id 텍스처를 하나만 소유하므로 프레임당 한 뷰포트에서만 피킹하도록
     bool entity_pick_assigned = false;
     for (const auto& [viewport_id, state] : viewport_subsystem.GetViewports())
     {
@@ -159,31 +155,26 @@ void EditorApplication::Render()
             !entity_pick_assigned
             && state.is_hovered
             && !viewport_subsystem.IsAnyCameraActive()
-            && !(gizmo_subsystem && gizmo_subsystem->IsDragging())
-            && pick_subsystem;
+            && !gizmo.IsDragging();
 
         SDL_GPUTexture* entity_id_tex = nullptr;
         if (need_entity_pick)
         {
-            entity_id_tex = pick_subsystem->GetOrCreateEntityIdTexture(state.render_view.width, state.render_view.height);
+            entity_id_tex = picker.GetOrCreateEntityIdTexture(state.render_view.width, state.render_view.height);
             entity_pick_assigned = true;
         }
 
         GizmoDrawList* gizmo_draw_list = nullptr;
-        if (gizmo_subsystem)
+        if (const auto draw_list_opt = gizmo.FindDrawList(viewport_id))
         {
-            if (const auto draw_list_opt = gizmo_subsystem->FindDrawList(viewport_id))
-            {
-                gizmo_draw_list = &(*draw_list_opt);
-            }
+            gizmo_draw_list = &(*draw_list_opt);
         }
 
         const bool show_gizmo_pick_pass =
-            gizmo_subsystem != nullptr
-            && state.is_hovered
+            state.is_hovered
             && !viewport_subsystem.IsAnyCameraActive()
-            && !gizmo_subsystem->IsDragging()
-            && gizmo_subsystem->GetPickTexture() != nullptr;
+            && !gizmo.IsDragging()
+            && gizmo.GetPickTexture() != nullptr;
 
         viewport_inputs.Push({
             .render_view = state.render_view,
@@ -194,7 +185,7 @@ void EditorApplication::Render()
             .cursor_viewport_pos = state.cursor_viewport_pos,
             .color_texture_raw = tex_resource->handle,
             .entity_id_texture = entity_id_tex,
-            .gizmo_pick_texture = show_gizmo_pick_pass ? gizmo_subsystem->GetPickTexture() : nullptr,
+            .gizmo_pick_texture = show_gizmo_pick_pass ? gizmo.GetPickTexture() : nullptr,
             .gizmo_draw_list = gizmo_draw_list,
             .show_gizmo_pick_pass = show_gizmo_pick_pass,
         });
@@ -286,7 +277,7 @@ void EditorApplication::Render()
                 // 최종 렌더링 Pass에서 참고할 수 있도록 추가
                 viewport_color_handles.Push(color_handle);
 
-                // entity_id 텍스처를 PickSubsystem으로부터 Import
+                // entity_id 텍스처를 ViewportPicker로부터 Import
                 se::RGTextureHandle entity_id_handle = {};
                 if (input.need_entity_pick && input.entity_id_texture)
                 {
@@ -333,18 +324,12 @@ void EditorApplication::Render()
     );
 
     // GPU Readback: pick 텍스처에서 hovered axis 판정
-    if (gizmo_subsystem)
-    {
-        gizmo_subsystem->PerformPick();
-    }
+    gizmo.PerformPick();
 
     // GPU Readback: entity pick 텍스처에서 커서 아래 Entity ID 판정
-    if (pick_subsystem)
+    if (const auto hovered_info = viewport_subsystem.GetHoveredViewportInfo())
     {
-        if (const auto hovered_info = viewport_subsystem.GetHoveredViewportInfo())
-        {
-            pick_subsystem->PerformPick(hovered_info->cursor_viewport_pos);
-        }
+        picker.PerformPick(hovered_info->cursor_viewport_pos);
     }
 }
 
