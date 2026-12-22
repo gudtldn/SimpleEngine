@@ -110,7 +110,7 @@ public:
     [[nodiscard]] bool IsRelativeMouseMode(SDL_WindowID window_id) const;
 
 private:
-    /** EventSubsystem의 on_sdl_event에 등록되는 콜백입니다. */
+    /** ApplicationEvents의 on_sdl_event에 등록되는 콜백입니다. */
     void OnSDLEvent(const SDL_Event& event);
 
 private:

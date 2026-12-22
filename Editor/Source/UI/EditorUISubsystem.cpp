@@ -19,7 +19,7 @@
 #include "SimpleEngine/Core/Engine/Engine.h"
 #include "SimpleEngine/Core/FileSystem/FileSystem.h"
 #include "SimpleEngine/Core/FileSystem/VFS.h"
-#include "SimpleEngine/Core/HAL/EventSubsystem.h"
+#include "SimpleEngine/App/ApplicationEvents.h"
 #include "SimpleEngine/Core/HAL/FileDialog.h"
 #include "SimpleEngine/Core/HAL/WindowSubsystem.h"
 #include "SimpleEngine/Core/Logging/Logging.h"
@@ -42,7 +42,6 @@ namespace se::editor
 {
 SE_REGISTER_SUBSYSTEM(EditorUISubsystem)
     .DependsOn<
-        EventSubsystem,
         WindowSubsystem,
         RenderSubsystem,
         SelectionSubsystem
@@ -99,11 +98,17 @@ bool EditorUISubsystem::Initialize()
     ImGui_ImplSDLGPU3_Init(&init_info);
 
     // Platform Event 등록
-    EventSubsystem& event_subsystem = GetSubsystemChecked<EventSubsystem>();
-    sdl_event_handle = event_subsystem.on_sdl_event.Add([](const SDL_Event& event)
+    if (ApplicationEvents* events = Engine::Get().GetApplicationEvents())
     {
-        ImGui_ImplSDL3_ProcessEvent(&event);
-    });
+        sdl_event_handle = events->on_sdl_event.Add([](const SDL_Event& event)
+        {
+            ImGui_ImplSDL3_ProcessEvent(&event);
+        });
+    }
+    else
+    {
+        ConsoleLog(ELogLevel::Warning, "EditorUISubsystem: ApplicationEvents가 없어 SDL 이벤트를 구독하지 않습니다.");
+    }
 
     // 일단 명시적으로 Register 코드 작성
     RegisterPanel<AssetsBrowserPanel>("AssetsBrowserPanel");
