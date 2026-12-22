@@ -59,22 +59,18 @@ void DebugPanel::DrawContent()
 
     if (ImGui::CollapsingHeader("Frame Counter", ImGuiTreeNodeFlags_DefaultOpen))
     {
-        static constexpr i32 MAX_SAMPLES = 200;
-        static Array fps_history(MAX_SAMPLES, 0.0f);
-        static i32 offset = 0;
-
         const f32 dt = static_cast<f32>(Engine::GetDeltaTime());
         const f32 fps = 1.0f / dt;
 
-        fps_history[offset] = fps;
-        offset = (offset + 1) % MAX_SAMPLES;
+        fps_history[fps_history_offset] = fps;
+        fps_history_offset = (fps_history_offset + 1) % MAX_FPS_SAMPLES;
 
         const String overlay = String::Format("FPS: {:.2f}, DT: {:.6f}s", fps, dt);
         ImGui::PlotLines(
             "##FPS_Graph",
             fps_history.Data(),
             static_cast<int>(fps_history.Len()),
-            offset,
+            fps_history_offset,
             overlay.CStr(),
             0.0f,
             FLT_MAX,
@@ -228,11 +224,11 @@ void DebugPanel::DrawContent()
 
     if (ImGui::CollapsingHeader("Engine Info", ImGuiTreeNodeFlags_DefaultOpen))
     {
-        static const char* graphics_backend_name = []
+        if (!graphics_backend_name)
         {
             const RenderDevice& device = se::GetSubsystemChecked<RenderSubsystem>().GetRenderDevice();
-            return SDL_GetGPUDeviceDriver(device.GetRawDevice());
-        }();
+            graphics_backend_name = SDL_GetGPUDeviceDriver(device.GetRawDevice());
+        }
         ImGui::Text("Graphics Backend: %s", graphics_backend_name);
     }
 }
