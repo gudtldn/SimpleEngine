@@ -25,7 +25,7 @@ private:
     FixedArray<f32, MAX_FPS_SAMPLES> fps_history{};
     i32 fps_history_offset = 0;
 
-    /** 처음 그릴 때 채웁니다. */
+    /** 그래픽스 백엔드 이름 캐시 */
     const char* graphics_backend_name = nullptr;
 };
 } // namespace se::editor
