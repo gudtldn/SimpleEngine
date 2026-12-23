@@ -43,6 +43,7 @@ public:
 private:
     SE_ANNOTATE(debug_lines, Ignore)
     DebugLineBuffer& debug_lines;
+
     RenderView render_view;
     RGTextureHandle color_target_handle;
     RGTextureHandle depth_target_handle;

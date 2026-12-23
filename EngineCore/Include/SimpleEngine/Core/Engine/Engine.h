@@ -45,7 +45,7 @@ public:
 
     void SetApplicationEvents(ApplicationEvents* in_events) { application_events = in_events; }
 
-    /** 앱 이벤트 통로를 반환합니다. Application 없이 Engine만 만든 경우 nullptr입니다. */
+    /** 앱 이벤트를 반환합니다. */
     [[nodiscard]] ApplicationEvents* GetApplicationEvents() const { return application_events; }
 
     /** Engine의 raw delta(초)를 반환합니다. */

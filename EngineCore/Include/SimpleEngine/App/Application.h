@@ -112,7 +112,7 @@ private:
     static u32 target_fps;        // 목표 FPS
     static f64 target_frame_time; // 목표 FPS 시간
 
-    // SDL 이벤트 통로. Engine에 포인터를 주입합니다.
+    // SDL 앱 이벤트
     ApplicationEvents events;
 
     // 엔진의 실제 시간. 프레임 시작에 MainLoop가 갱신합니다.

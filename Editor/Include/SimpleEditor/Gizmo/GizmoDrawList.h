@@ -90,7 +90,7 @@ private:
     Array<GizmoVertex> triangle_vertices;             // CPU 측 삼각형 정점 (매 프레임 재구축)
     Vector3 center = Vector3::Zero();                 // 기즈모 월드 중심 (매 프레임 재구축)
     Vector3 direction_to_widget = Vector3::Forward(); // 카메라 -> 기즈모 방향 (매 프레임 재구축)
-    u32 current_pick_id = 0;                       // 현재 선택된 기즈모 축 (Picking용)
+    u32 current_pick_id = 0;                          // 현재 선택된 기즈모 축 (Picking용)
 
     RenderDevice* device = nullptr;
     SDL_GPUTransferBuffer* transfer_buffer = nullptr; // CPU->GPU 전송용 (라인/삼각형 공유, max 크기)

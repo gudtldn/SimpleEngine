@@ -21,7 +21,6 @@ class EditorViewportSubsystem;
  * 뷰포트의 기즈모 렌더링 리소스와 드래그 상태를 관리합니다.
  * GizmoDrawList(GPU 버퍼) + GizmoRenderer(형상 조립)의 생명주기를 관리합니다.
  * GPU Color Picking용 텍스처와 Readback 버퍼도 소유합니다.
- * EditorViewportSubsystem이 소유합니다.
  */
 class SE_EDITOR_API ViewportGizmo
 {

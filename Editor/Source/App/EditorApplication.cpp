@@ -165,9 +165,9 @@ void EditorApplication::Render()
         }
 
         GizmoDrawList* gizmo_draw_list = nullptr;
-        if (const auto draw_list_opt = gizmo.FindDrawList(viewport_id))
+        if (const auto draw_list = gizmo.FindDrawList(viewport_id))
         {
-            gizmo_draw_list = &(*draw_list_opt);
+            gizmo_draw_list = &(*draw_list);
         }
 
         const bool show_gizmo_pick_pass =
