@@ -36,7 +36,7 @@ bool WindowSubsystem::Initialize()
     }
     else
     {
-        ConsoleLog(ELogLevel::Warning, "WindowSubsystem: ApplicationEvents가 없어 SDL 이벤트를 구독하지 않습니다.");
+        ConsoleLog(ELogLevel::Warning, "WindowSubsystem: ApplicationEvents is not set, SDL events are not subscribed");
     }
 
     // PrepareWindow()로 메인 윈도우 설정이 준비되었으면 생성

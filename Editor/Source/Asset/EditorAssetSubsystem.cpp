@@ -195,7 +195,7 @@ bool EditorAssetSubsystem::Initialize()
     }
     else
     {
-        ConsoleLog(ELogLevel::Warning, "EditorAssetSubsystem: ApplicationEvents가 없어 파일 드롭 이벤트를 구독하지 않습니다.");
+        ConsoleLog(ELogLevel::Warning, "EditorAssetSubsystem: ApplicationEvents is not set, file drop events are not subscribed");
     }
 
     // PropertyPanel D&D용 AssetDropResolver 등록
