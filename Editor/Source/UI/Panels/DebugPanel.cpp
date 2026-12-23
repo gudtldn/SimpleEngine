@@ -1,7 +1,6 @@
 #include "UI/Panels/DebugPanel.h"
 
 #include "SimpleEngine/App/Application.h"
-#include "SimpleEngine/Core/Container/Array.h"
 #include "SimpleEngine/Core/Engine/Engine.h"
 #include "SimpleEngine/Core/Input/InputSubsystem.h"
 #include "SimpleEngine/Core/Memory/MemoryStats.h"

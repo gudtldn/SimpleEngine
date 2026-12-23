@@ -2,7 +2,7 @@
 
 #include "SimpleEditor/UI/IEditorPanel.h"
 
-#include "SimpleEngine/Core/Container/Array.h"
+#include "SimpleEngine/Core/Container/FixedArray.h"
 
 
 namespace se::editor
@@ -22,7 +22,7 @@ private:
     static constexpr i32 MAX_FPS_SAMPLES = 200;
 
     /** FPS 그래프용 순환 버퍼 */
-    Array<f32> fps_history = Array<f32>(MAX_FPS_SAMPLES, 0.0f);
+    FixedArray<f32, MAX_FPS_SAMPLES> fps_history{};
     i32 fps_history_offset = 0;
 
     /** 처음 그릴 때 채웁니다. */
