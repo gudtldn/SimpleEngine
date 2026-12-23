@@ -107,7 +107,7 @@ bool EditorUISubsystem::Initialize()
     }
     else
     {
-        ConsoleLog(ELogLevel::Warning, "EditorUISubsystem: ApplicationEvents가 없어 SDL 이벤트를 구독하지 않습니다.");
+        ConsoleLog(ELogLevel::Warning, "EditorUISubsystem: ApplicationEvents is not set, SDL events are not subscribed");
     }
 
     // 일단 명시적으로 Register 코드 작성

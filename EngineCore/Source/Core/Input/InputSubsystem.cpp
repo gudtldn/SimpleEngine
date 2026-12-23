@@ -39,7 +39,7 @@ bool InputSubsystem::Initialize()
     }
     else
     {
-        ConsoleLog(ELogLevel::Warning, "InputSubsystem: ApplicationEvents가 없어 SDL 이벤트를 구독하지 않습니다.");
+        ConsoleLog(ELogLevel::Warning, "InputSubsystem: ApplicationEvents is not set, SDL events are not subscribed");
     }
 
     ConsoleLog(ELogLevel::Info, "Input Subsystem initialized");
