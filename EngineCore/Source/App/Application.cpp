@@ -211,7 +211,8 @@ bool Application::PostInitialize()
     events.on_quit_requested.Add([this]
     {
         RequestQuit();
-    }).Detach();
+    })
+    .Detach();
 
     // 윈도우 닫기 이벤트 핸들러 등록
     if (WindowSubsystem* window_sys = engine_instance->GetSubsystem<WindowSubsystem>())

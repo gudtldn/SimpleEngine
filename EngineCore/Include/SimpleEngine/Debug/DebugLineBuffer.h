@@ -36,7 +36,6 @@ struct DebugLine
 
 /**
  * 디버그 드로우 명령을 수집하고 GPU 업로드를 담당합니다.
- * RenderSubsystem이 소유합니다.
  */
 class SE_CORE_API DebugLineBuffer
 {

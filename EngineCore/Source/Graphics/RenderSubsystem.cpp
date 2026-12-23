@@ -86,10 +86,12 @@ bool RenderSubsystem::Initialize()
     resource_manager = std::make_unique<GpuResourceManager>(*render_device);
     render_graph_builder = std::make_unique<RenderGraphBuilder>();
     render_graph_executor = std::make_unique<RenderGraphExecutor>(*render_device);
+
     // 셰이더 번들은 에디터가 쿡해 DDC에 둔 것을 읽습니다.
     shader_bundle_source = std::make_unique<DdcShaderBundleSource>(se::GetSubsystemChecked<const AssetSubsystem>().GetDDC());
     pso_manager = std::make_unique<PSOManager>(*render_device, *shader_bundle_source);
     sampler_cache = std::make_unique<SamplerCache>(*render_device);
+
     if (!debug_lines.Initialize(*render_device))
     {
         return false;

@@ -17,7 +17,6 @@ namespace se::editor
 /**
  * 셰이더 쿡 및 핫 리로드를 담당합니다.
  * 시작할 때 셰이더를 DDC에 쿡하고, F5를 누르면 바뀐 셰이더만 다시 쿡해 파이프라인을 비웁니다.
- * EditorAssetSubsystem이 소유합니다.
  */
 class ShaderRecompiler
 {

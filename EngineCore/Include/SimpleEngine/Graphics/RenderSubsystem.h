@@ -65,23 +65,32 @@ private:
 private:
     SE_ANNOTATE(render_device, Ignore)
     std::unique_ptr<RenderDevice> render_device;
+
     SE_ANNOTATE(render_graph_builder, Ignore)
     std::unique_ptr<RenderGraphBuilder> render_graph_builder;
+
     SE_ANNOTATE(render_graph_executor, Ignore)
     std::unique_ptr<RenderGraphExecutor> render_graph_executor;
+
     SE_ANNOTATE(shader_bundle_source, Ignore)
     std::unique_ptr<DdcShaderBundleSource> shader_bundle_source;
+
     SE_ANNOTATE(pso_manager, Ignore)
     std::unique_ptr<PSOManager> pso_manager;
+
     SE_ANNOTATE(sampler_cache, Ignore)
     std::unique_ptr<SamplerCache> sampler_cache;
+
     SE_ANNOTATE(resource_manager, Ignore)
     std::unique_ptr<GpuResourceManager> resource_manager;
+
     SE_ANNOTATE(debug_lines, Ignore)
     DebugLineBuffer debug_lines;
 
+
     SE_ANNOTATE(window_created_handle, Ignore)
     ScopedDelegateHandle window_created_handle;
+
     SE_ANNOTATE(window_destroyed_handle, Ignore)
     ScopedDelegateHandle window_destroyed_handle;
 };
