@@ -82,9 +82,6 @@ public:
      */
     bool CookAsset(const VPath& file_vpath);
 
-    /** 디렉토리 감시자 접근자 */
-    [[nodiscard]] FileWatcher& GetFileWatcher() { return file_watcher; }
-
     /** DependencyGraph에 대한 읽기 전용 접근자 */
     [[nodiscard]] const AssetDependencyGraph& GetDependencyGraph() const { return dep_graph; }
 
