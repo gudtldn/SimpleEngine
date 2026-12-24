@@ -4,14 +4,14 @@
 #include "SimpleEngine/Core/Engine/Engine.h"
 #include "SimpleEngine/Core/Logging/Logging.h"
 #include "SimpleEngine/Core/Reflection/ReflectMacros.h"
-#include "SimpleEngine/Core/Subsystem/SubsystemRegistration.h"
+#include "SimpleEngine/Core/Subsystem/Legacy/SubsystemRegistration.h"
 
 #include <ranges>
 
 
 namespace se
 {
-SE_REGISTER_SUBSYSTEM(WindowSubsystem);
+SE_REGISTER_LEGACY_SUBSYSTEM(WindowSubsystem);
 
 
 bool WindowSubsystem::Initialize()
@@ -247,7 +247,7 @@ SE_REFLECT_BEGIN(se::WindowEntry)
 SE_REFLECT_END()
 
 SE_REFLECT_BEGIN(se::WindowSubsystem)
-    SE_BASE(se::SubsystemBase)
+    SE_BASE(se::LegacySubsystemBase)
     SE_FIELD(on_window_created)
     SE_FIELD(on_window_destroyed)
     SE_FIELD(on_window_focus_gained)

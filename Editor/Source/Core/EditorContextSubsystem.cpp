@@ -1,7 +1,7 @@
 #include "SimpleEditor/Core/EditorContextSubsystem.h"
 
 #include "SimpleEngine/Core/Reflection/ReflectMacros.h"
-#include "SimpleEngine/Core/Subsystem/SubsystemRegistration.h"
+#include "SimpleEngine/Core/Subsystem/Legacy/SubsystemRegistration.h"
 #include "SimpleEngine/ECS/EntitySubsystem.h"
 #include "SimpleEngine/ECS/World.h"
 #include "SimpleEngine/ECS/Components/ChildrenComponent.h"
@@ -11,7 +11,7 @@
 
 namespace se::editor
 {
-SE_REGISTER_SUBSYSTEM(EditorContextSubsystem)
+SE_REGISTER_LEGACY_SUBSYSTEM(EditorContextSubsystem)
     .DependsOn<EntitySubsystem>();
 
 bool EditorContextSubsystem::Initialize()
@@ -74,7 +74,7 @@ void EditorContextSubsystem::DeleteEntityRecursive(World& world, Entity entity)
 
 
 SE_REFLECT_BEGIN(se::editor::EditorContextSubsystem)
-    SE_BASE(se::SubsystemBase)
+    SE_BASE(se::LegacySubsystemBase)
     SE_FIELD(selection)
     SE_FIELD(entity_subsystem)
 SE_REFLECT_END()

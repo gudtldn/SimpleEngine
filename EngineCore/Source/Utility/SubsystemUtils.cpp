@@ -4,7 +4,7 @@
 
 namespace se
 {
-SubsystemBase* GetSubsystem(TypeId type_id)
+LegacySubsystemBase* GetSubsystem(TypeId type_id)
 {
     return Engine::Get().GetSubsystem(type_id);
 }

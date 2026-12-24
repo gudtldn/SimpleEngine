@@ -245,7 +245,7 @@ graph TD
 // EngineCore/Include/SimpleEngine/Asset/AssetSubsystem.h
 using DDCMissHandler = Function<bool(AssetSubsystem& subsystem, const VPath& file_path)>;
 
-class SE_CORE_API AssetSubsystem : public SubsystemBase
+class SE_CORE_API AssetSubsystem : public LegacySubsystemBase
 {
 public:
     void SetDDCMissHandler(DDCMissHandler handler);

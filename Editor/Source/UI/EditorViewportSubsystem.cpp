@@ -5,7 +5,7 @@
 #include "SimpleEngine/Core/Math/MathReflection.h"
 #include "SimpleEngine/Core/Math/TransformUtility.h"
 #include "SimpleEngine/Core/Reflection/ReflectMacros.h"
-#include "SimpleEngine/Core/Subsystem/SubsystemRegistration.h"
+#include "SimpleEngine/Core/Subsystem/Legacy/SubsystemRegistration.h"
 #include "SimpleEngine/ECS/EntityPickId.h"
 #include "SimpleEngine/ECS/EntitySubsystem.h"
 #include "SimpleEngine/ECS/World.h"
@@ -23,7 +23,7 @@ namespace se::editor
 {
 using namespace se::math;
 
-SE_REGISTER_SUBSYSTEM(EditorViewportSubsystem)
+SE_REGISTER_LEGACY_SUBSYSTEM(EditorViewportSubsystem)
     .DependsOn<RenderSubsystem>()
     .DependsOn<InputSubsystem>()
     .DependsOn<EntitySubsystem>()
@@ -619,7 +619,7 @@ SE_REFLECT_BEGIN(se::editor::ViewportState)
 SE_REFLECT_END()
 
 SE_REFLECT_BEGIN(se::editor::EditorViewportSubsystem)
-    SE_BASE(se::SubsystemBase)
+    SE_BASE(se::LegacySubsystemBase)
     SE_BASE(se::IUpdatable)
     SE_FIELD(input_subsystem)
     SE_FIELD(render_device)

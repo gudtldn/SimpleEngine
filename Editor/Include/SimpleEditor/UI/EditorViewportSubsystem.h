@@ -11,7 +11,7 @@
 #include "SimpleEngine/Core/Reflection/Registrar.h"
 #include "SimpleEngine/Core/Reflection/Rtti.h"
 #include "SimpleEngine/Core/Subsystem/IUpdatable.h"
-#include "SimpleEngine/Core/Subsystem/SubsystemBase.h"
+#include "SimpleEngine/Core/Subsystem/Legacy/SubsystemBase.h"
 #include "SimpleEngine/Core/Types/StringName.h"
 #include "SimpleEngine/Graphics/Device/RID.h"
 #include "SimpleEngine/Graphics/View/RenderView.h"
@@ -69,7 +69,7 @@ public:
 /**
  * 에디터 내의 뷰포트(씬 렌더링 창) 상태와 렌더링 리소스를 관리하는 Subsystem
  */
-class SE_EDITOR_API EditorViewportSubsystem : public SubsystemBase, public IUpdatable
+class SE_EDITOR_API EditorViewportSubsystem : public LegacySubsystemBase, public IUpdatable
 {
     friend struct ::se::Registrar<EditorViewportSubsystem>;
 

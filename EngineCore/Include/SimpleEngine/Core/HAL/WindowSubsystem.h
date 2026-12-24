@@ -10,7 +10,7 @@
 #include "SimpleEngine/Core/Reflection/ReflectMacros.h"
 #include "SimpleEngine/Core/Reflection/Registrar.h"
 #include "SimpleEngine/Core/Reflection/Rtti.h"
-#include "SimpleEngine/Core/Subsystem/SubsystemBase.h"
+#include "SimpleEngine/Core/Subsystem/Legacy/SubsystemBase.h"
 
 #include "SDL3/SDL.h"
 
@@ -70,17 +70,17 @@ struct WindowEntry
 /**
  * SDL 윈도우의 생명주기와 상태를 관리하는 Subsystem
  */
-class SE_CORE_API WindowSubsystem : public SubsystemBase
+class SE_CORE_API WindowSubsystem : public LegacySubsystemBase
 {
     friend struct ::se::Registrar<WindowSubsystem>;
 
 public:
     SE_RTTI(WindowSubsystem)
 
-    //~ Begin SubsystemBase
+    //~ Begin LegacySubsystemBase
     [[nodiscard]] virtual bool Initialize() override;
     virtual void Release() override;
-    //~ End SubsystemBase
+    //~ End LegacySubsystemBase
 
 public:
     /**

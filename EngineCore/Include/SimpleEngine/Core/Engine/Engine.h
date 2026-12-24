@@ -18,7 +18,7 @@ class Config;
 class FrameClock;
 class IUpdatable;
 class JobSystem;
-class SubsystemBase;
+class LegacySubsystemBase;
 
 /**
  * 엔진의 핵심 기능을 담당하는 클래스입니다.
@@ -67,7 +67,7 @@ public:
     /**
      * 전역 레지스트리에 자동 등록된 서브시스템들을 엔진에 로드합니다.
      *
-     * 프로그램 시작 시 SE_REGISTER_SUBSYSTEM 매크로에 의해 전역 레지스트리에 등록된
+     * 프로그램 시작 시 SE_REGISTER_LEGACY_SUBSYSTEM 매크로에 의해 전역 레지스트리에 등록된
      * 서브시스템 팩토리 함수들을 실행하여 각 서브시스템의 인스턴스를 생성합니다.
      * 이 함수는 엔진 초기화 과정에서 반드시 한 번만 호출되어야 합니다.
      */
@@ -77,14 +77,14 @@ public:
      * 등록된 Subsystem을 가져옵니다.
      * @return 등록된 Subsystem 포인터. 없을 경우 nullptr를 반환합니다.
      */
-    [[nodiscard]] SubsystemBase* GetSubsystem(TypeId type_id) const;
+    [[nodiscard]] LegacySubsystemBase* GetSubsystem(TypeId type_id) const;
 
     /**
      * 등록된 Subsystem을 가져옵니다.
      * @return 등록된 T 타입의 Subsystem 포인터. 없을 경우 nullptr를 반환합니다.
      */
     template <typename T>
-        requires std::derived_from<T, SubsystemBase>
+        requires std::derived_from<T, LegacySubsystemBase>
     [[nodiscard]] T* GetSubsystem() const;
 
 public:
@@ -123,10 +123,10 @@ private:
     static Engine* instance;
 
     // Type별 Subsystem 목록
-    HashMap<TypeId, std::unique_ptr<SubsystemBase>> subsystems;
+    HashMap<TypeId, std::unique_ptr<LegacySubsystemBase>> subsystems;
 
     // 초기화/종료 순서 관리를 위한 벡터
-    Array<SubsystemBase*> sorted_subsystems;
+    Array<LegacySubsystemBase*> sorted_subsystems;
 
     // Update가 필요한 Subsystem 목록
     Array<UpdatableEntry> updatable_systems;
@@ -148,7 +148,7 @@ private:
 };
 
 template <typename T>
-    requires std::derived_from<T, SubsystemBase>
+    requires std::derived_from<T, LegacySubsystemBase>
 T* Engine::GetSubsystem() const
 {
     return static_cast<T*>(GetSubsystem(TypeId::Of<T>()));

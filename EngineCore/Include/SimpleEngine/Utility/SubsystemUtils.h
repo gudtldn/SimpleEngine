@@ -1,6 +1,6 @@
 #pragma once
 
-#include "SimpleEngine/Core/Subsystem/SubsystemBase.h"
+#include "SimpleEngine/Core/Subsystem/Legacy/SubsystemBase.h"
 #include "SimpleEngine/Utility/Debug.h"
 
 #include <concepts>
@@ -13,7 +13,7 @@ namespace se
  * Engine에 등록된 Subsystem을 가져옵니다.
  * @return Subsystem을 반환, 등록되어 있지 않다면 nullptr
  */
-[[nodiscard]] SE_CORE_API SubsystemBase* GetSubsystem(TypeId type_id);
+[[nodiscard]] SE_CORE_API LegacySubsystemBase* GetSubsystem(TypeId type_id);
 
 /**
  * Engine에 등록된 Subsystem을 가져옵니다.
@@ -21,7 +21,7 @@ namespace se
  * @return Subsystem을 반환, 등록되어 있지 않다면 nullptr
  */
 template <typename Subsystem>
-    requires std::derived_from<Subsystem, SubsystemBase>
+    requires std::derived_from<Subsystem, LegacySubsystemBase>
 [[nodiscard]] Subsystem* GetSubsystem()
 {
     return static_cast<Subsystem*>(GetSubsystem(TypeId::Of<Subsystem>()));
@@ -35,7 +35,7 @@ template <typename Subsystem>
  * @return 등록된 Subsystem의 참조를 반환
  */
 template <typename Subsystem>
-    requires std::derived_from<Subsystem, SubsystemBase>
+    requires std::derived_from<Subsystem, LegacySubsystemBase>
 [[nodiscard]] Subsystem& GetSubsystemChecked()
 {
     Subsystem* subsystem = GetSubsystem<Subsystem>();
@@ -50,7 +50,7 @@ template <typename Subsystem>
  *         만약 등록되어 있지 않은 Subsystem이 있다면 그 Subsystem은 nullptr
  */
 template <typename... Subsystems>
-    requires (std::derived_from<Subsystems, SubsystemBase> && ...)
+    requires (std::derived_from<Subsystems, LegacySubsystemBase> && ...)
 [[nodiscard]] std::tuple<Subsystems*...> GetSubsystems()
 {
     return { GetSubsystem<Subsystems>()... };
@@ -64,7 +64,7 @@ template <typename... Subsystems>
  * @return 등록된 Subsystem의 참조를 std::tuple에 담아 반환
  */
 template <typename... Subsystems>
-    requires (std::derived_from<Subsystems, SubsystemBase> && ...)
+    requires (std::derived_from<Subsystems, LegacySubsystemBase> && ...)
 [[nodiscard]] std::tuple<Subsystems&...> GetSubsystemsChecked()
 {
     return { GetSubsystemChecked<Subsystems>()... };

@@ -6,7 +6,7 @@
 #include "SimpleEngine/Core/Reflection/ReflectMacros.h"
 #include "SimpleEngine/Core/Reflection/Registrar.h"
 #include "SimpleEngine/Core/Reflection/Rtti.h"
-#include "SimpleEngine/Core/Subsystem/SubsystemBase.h"
+#include "SimpleEngine/Core/Subsystem/Legacy/SubsystemBase.h"
 #include "SimpleEngine/Debug/DebugLineBuffer.h"
 #include "SimpleEngine/Graphics/Device/RenderDevice.h"
 #include "SimpleEngine/Graphics/Manager/PSOManager.h"
@@ -23,7 +23,7 @@
 
 namespace se
 {
-class SE_CORE_API RenderSubsystem : public SubsystemBase
+class SE_CORE_API RenderSubsystem : public LegacySubsystemBase
 {
     friend struct ::se::Registrar<RenderSubsystem>;
 

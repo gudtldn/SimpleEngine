@@ -6,7 +6,7 @@
 #include "SimpleEngine/Core/Reflection/ReflectMacros.h"
 #include "SimpleEngine/Core/Reflection/Registrar.h"
 #include "SimpleEngine/Core/Reflection/Rtti.h"
-#include "SimpleEngine/Core/Subsystem/SubsystemBase.h"
+#include "SimpleEngine/Core/Subsystem/Legacy/SubsystemBase.h"
 #include "SimpleEngine/ECS/Entity.h"
 
 
@@ -21,17 +21,17 @@ namespace se::editor
 /**
  * 에디터의 선택 상태를 관리하고 선택한 대상을 삭제합니다.
  */
-class SE_EDITOR_API EditorContextSubsystem : public SubsystemBase
+class SE_EDITOR_API EditorContextSubsystem : public LegacySubsystemBase
 {
     friend struct ::se::Registrar<EditorContextSubsystem>;
 
 public:
     SE_RTTI(EditorContextSubsystem)
 
-    //~ Begin SubsystemBase
+    //~ Begin LegacySubsystemBase
     [[nodiscard]] virtual bool Initialize() override;
     virtual void Release() override;
-    //~ End SubsystemBase
+    //~ End LegacySubsystemBase
 
 public:
     [[nodiscard]] EditorSelection& GetSelection() { return selection; }
