@@ -25,7 +25,7 @@
 #include "SimpleEngine/Core/Logging/Logging.h"
 #include "SimpleEngine/Core/Reflection/ReflectMacros.h"
 #include "SimpleEngine/Core/Serialization/JsonArchive.h"
-#include "SimpleEngine/Core/Subsystem/SubsystemRegistration.h"
+#include "SimpleEngine/Core/Subsystem/Legacy/SubsystemRegistration.h"
 #include "SimpleEngine/Core/Types/VPath.h"
 #include "SimpleEngine/ECS/EntitySubsystem.h"
 #include "SimpleEngine/ECS/World.h"
@@ -40,7 +40,7 @@
 
 namespace se::editor
 {
-SE_REGISTER_SUBSYSTEM(EditorUISubsystem)
+SE_REGISTER_LEGACY_SUBSYSTEM(EditorUISubsystem)
     .DependsOn<
         WindowSubsystem,
         RenderSubsystem,
@@ -348,7 +348,7 @@ void EditorUISubsystem::DrawMainMenu()
 
 
 SE_REFLECT_BEGIN(se::editor::EditorUISubsystem)
-    SE_BASE(se::SubsystemBase)
+    SE_BASE(se::LegacySubsystemBase)
     SE_BASE(se::IUpdatable)
     SE_FIELD(panels)
     SE_FIELD(sdl_event_handle)

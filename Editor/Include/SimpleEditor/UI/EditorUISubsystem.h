@@ -8,13 +8,13 @@
 #include "SimpleEngine/Core/Reflection/Registrar.h"
 #include "SimpleEngine/Core/Reflection/Rtti.h"
 #include "SimpleEngine/Core/Subsystem/IUpdatable.h"
-#include "SimpleEngine/Core/Subsystem/SubsystemBase.h"
+#include "SimpleEngine/Core/Subsystem/Legacy/SubsystemBase.h"
 #include "SimpleEngine/Utility/Debug.h"
 
 
 namespace se::editor
 {
-class SE_EDITOR_API EditorUISubsystem : public SubsystemBase, public IUpdatable
+class SE_EDITOR_API EditorUISubsystem : public LegacySubsystemBase, public IUpdatable
 {
     friend struct ::se::Registrar<EditorUISubsystem>;
 
@@ -31,10 +31,10 @@ public:
     EditorUISubsystem& operator=(EditorUISubsystem&&) = delete;
 
 public:
-    //~ Begin SubsystemBase
+    //~ Begin LegacySubsystemBase
     [[nodiscard]] virtual bool Initialize() override;
     virtual void Release() override;
-    //~ End SubsystemBase
+    //~ End LegacySubsystemBase
 
     //~ Begin IUpdatable
     virtual void PreUpdate() override;

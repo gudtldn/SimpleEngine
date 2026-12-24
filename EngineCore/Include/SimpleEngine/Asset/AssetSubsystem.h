@@ -9,7 +9,7 @@
 #include "SimpleEngine/Core/Reflection/ReflectMacros.h"
 #include "SimpleEngine/Core/Reflection/Registrar.h"
 #include "SimpleEngine/Core/Reflection/Rtti.h"
-#include "SimpleEngine/Core/Subsystem/SubsystemBase.h"
+#include "SimpleEngine/Core/Subsystem/Legacy/SubsystemBase.h"
 #include "SimpleEngine/Core/Types/VPath.h"
 
 #include "tracy/Tracy.hpp"
@@ -41,7 +41,7 @@ using DDCMissHandler = Function<bool(AssetSubsystem& subsystem, const VPath& fil
  *   4. DDC Miss -> (Editor) Import 파이프라인 실행 -> DDC에 저장 -> Pool 적재 -> 반환
  *   5. DDC Miss Handler 미등록 (런타임 fallback) -> Invalid Handle
  */
-class SE_CORE_API AssetSubsystem : public SubsystemBase
+class SE_CORE_API AssetSubsystem : public LegacySubsystemBase
 {
     friend struct ::se::Registrar<AssetSubsystem>;
 
@@ -52,10 +52,10 @@ public:
     virtual ~AssetSubsystem() override;
 
 public:
-    //~ Begin SubsystemBase
+    //~ Begin LegacySubsystemBase
     [[nodiscard]] virtual bool Initialize() override;
     virtual void Release() override;
-    //~ End SubsystemBase
+    //~ End LegacySubsystemBase
 
 public:
     /** DDC Miss 시 호출될 핸들러를 등록합니다. */

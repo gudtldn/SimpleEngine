@@ -12,8 +12,8 @@
 #include "SimpleEngine/Core/HAL/Platform.h"
 #include "SimpleEngine/Core/Logging/Logging.h"
 #include "SimpleEngine/Core/Subsystem/IUpdatable.h"
-#include "SimpleEngine/Core/Subsystem/SubsystemBase.h"
-#include "SimpleEngine/Core/Subsystem/SubsystemRegistration.h"
+#include "SimpleEngine/Core/Subsystem/Legacy/SubsystemBase.h"
+#include "SimpleEngine/Core/Subsystem/Legacy/SubsystemRegistration.h"
 #include "SimpleEngine/Core/Time/FrameClock.h"
 #include "SimpleEngine/Graphics/RenderSubsystem.h"
 
@@ -162,7 +162,7 @@ const Path& Engine::GetProjectRoot()
 
 void Engine::LoadRegisteredSubsystems()
 {
-    auto& registry = detail::SubsystemRegistry::GetInstance();
+    auto& registry = detail::LegacySubsystemRegistry::GetInstance();
     for (const auto& [type_id, metadata] : registry.GetMetadataMap())
     {
         if (subsystems.Contains(type_id))
@@ -170,7 +170,7 @@ void Engine::LoadRegisteredSubsystems()
             continue;
         }
 
-        if (std::unique_ptr<SubsystemBase> subsystem = metadata.factory())
+        if (std::unique_ptr<LegacySubsystemBase> subsystem = metadata.factory())
         {
             const StringView name = subsystem->GetTypeRecord()->name;
             subsystems.Emplace(type_id, std::move(subsystem));
@@ -179,7 +179,7 @@ void Engine::LoadRegisteredSubsystems()
     }
 }
 
-SubsystemBase* Engine::GetSubsystem(TypeId type_id) const
+LegacySubsystemBase* Engine::GetSubsystem(TypeId type_id) const
 {
     if (const auto subsystem = subsystems.Find(type_id))
     {
@@ -280,7 +280,7 @@ bool Engine::InitializeAllSubsystems()
             ConsoleLog(ELogLevel::Error, "Subsystem {} failed to initialize!", sub_system->GetTypeRecord()->name);
 
             const auto subrange = std::ranges::subrange(sorted_subsystems.begin(), sorted_subsystems.begin() + n);
-            for (SubsystemBase* rev_subsystem : subrange | std::views::reverse)
+            for (LegacySubsystemBase* rev_subsystem : subrange | std::views::reverse)
             {
                 rev_subsystem->Release();
             }
@@ -301,7 +301,7 @@ void Engine::ReleaseAllSubsystems()
         SDL_WaitForGPUIdle(render_subsystem->GetRenderDevice().GetRawDevice());
     }
 
-    for (SubsystemBase* sub_system : sorted_subsystems | std::views::reverse)
+    for (LegacySubsystemBase* sub_system : sorted_subsystems | std::views::reverse)
     {
         sub_system->Release();
     }
@@ -312,7 +312,7 @@ bool Engine::SortSubsystems()
 {
     ConsoleLog(ELogLevel::Info, "Sorting Subsystems based on dependencies...");
 
-    detail::SubsystemRegistry& registry = detail::SubsystemRegistry::GetInstance();
+    detail::LegacySubsystemRegistry& registry = detail::LegacySubsystemRegistry::GetInstance();
 
     // 모든 서브시스템의 TypeId 수집
     Array<TypeId> all_ids;

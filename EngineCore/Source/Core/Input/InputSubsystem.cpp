@@ -9,13 +9,13 @@
 #include "SimpleEngine/Core/Logging/Logging.h"
 #include "SimpleEngine/Core/Math/MathReflection.h"
 #include "SimpleEngine/Core/Reflection/ReflectMacros.h"
-#include "SimpleEngine/Core/Subsystem/SubsystemRegistration.h"
+#include "SimpleEngine/Core/Subsystem/Legacy/SubsystemRegistration.h"
 #include "SimpleEngine/Utility/SubsystemUtils.h"
 
 
 namespace se
 {
-SE_REGISTER_SUBSYSTEM(InputSubsystem)
+SE_REGISTER_LEGACY_SUBSYSTEM(InputSubsystem)
     .DependsOn<WindowSubsystem>();
 
 
@@ -275,7 +275,7 @@ void InputSubsystem::OnSDLEvent(const SDL_Event& event)
 
 
 SE_REFLECT_BEGIN(se::InputSubsystem)
-    SE_BASE(se::SubsystemBase)
+    SE_BASE(se::LegacySubsystemBase)
     SE_FIELD(current_keys)
     SE_FIELD(previous_keys)
     SE_FIELD(current_mouse_buttons)

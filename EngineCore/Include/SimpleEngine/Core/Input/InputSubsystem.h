@@ -8,7 +8,7 @@
 #include "SimpleEngine/Core/Reflection/ReflectMacros.h"
 #include "SimpleEngine/Core/Reflection/Registrar.h"
 #include "SimpleEngine/Core/Reflection/Rtti.h"
-#include "SimpleEngine/Core/Subsystem/SubsystemBase.h"
+#include "SimpleEngine/Core/Subsystem/Legacy/SubsystemBase.h"
 
 
 namespace se
@@ -19,7 +19,7 @@ namespace se
  * 매 프레임 BeginFrame()을 호출하여 이전 프레임의 입력 상태를 갱신하고,
  * PollEvents() 과정에서 on_sdl_event를 통해 SDL 입력 이벤트를 수신하여, 현재 프레임의 입력 상태를 누적합니다.
  */
-class SE_CORE_API InputSubsystem : public SubsystemBase
+class SE_CORE_API InputSubsystem : public LegacySubsystemBase
 {
     friend struct ::se::Registrar<InputSubsystem>;
 
@@ -28,10 +28,10 @@ public:
 
     InputSubsystem() = default;
 
-    //~ Begin SubsystemBase
+    //~ Begin LegacySubsystemBase
     [[nodiscard]] virtual bool Initialize() override;
     virtual void Release() override;
-    //~ End SubsystemBase
+    //~ End LegacySubsystemBase
 
 public:
     /**

@@ -82,12 +82,12 @@ flowchart TD
 
 ### 2.3. Subsystem 인스턴스화 (`RegisterSubsystems`)
 
-`Engine::LoadRegisteredSubsystems()`를 호출해, 각 Subsystem `.cpp` 파일에 선언된 `SE_REGISTER_SUBSYSTEM` 매크로로 전역 등록된 팩토리들을 실행해 인스턴스를 생성한다.
+`Engine::LoadRegisteredSubsystems()`를 호출해, 각 Subsystem `.cpp` 파일에 선언된 `SE_REGISTER_LEGACY_SUBSYSTEM` 매크로로 전역 등록된 팩토리들을 실행해 인스턴스를 생성한다.
 
 의존성은 두 종류가 있고, 둘 다 빌더 체이닝으로 선언한다.
 
 ```cpp
-SE_REGISTER_SUBSYSTEM(WindowSubsystem)
+SE_REGISTER_LEGACY_SUBSYSTEM(WindowSubsystem)
     .DependsOn<EventSubsystem>()        // Initialize / Release 순서 의존성
     .UpdateDependsOn<EventSubsystem>(); // IUpdatable Update 호출 순서 의존성
 ```
@@ -181,4 +181,4 @@ OS 이벤트를 수집하고 입력 상태를 초기화한다. 먼저 `InputSubs
 - [03_Concurrency/Job-System-Architecture.md](../03_Concurrency/Job-System-Architecture.md) - JobSystem, DispatchToMain, ExecuteMainThreadJobs
 - [03_Concurrency/Coroutine-Integration.md](../03_Concurrency/Coroutine-Integration.md) - AsyncFileIO
 - [06_Asset/Asset-Cache-And-Lifecycle.md](../06_Asset/Asset-Cache-And-Lifecycle.md) - AssetSubsystem::EndFrame
-- [SE_REGISTER_SUBSYSTEM 등록 및 위상정렬 상세](./Subsystem-Framework.md)
+- [SE_REGISTER_LEGACY_SUBSYSTEM 등록 및 위상정렬 상세](./Subsystem-Framework.md)

@@ -10,12 +10,12 @@ namespace se
 /**
  * Engine에서 사용되는 Subsystem의 기본 구조를 정의하는 인터페이스 클래스
  */
-class SE_CORE_API SubsystemBase
+class SE_CORE_API LegacySubsystemBase
 {
 public:
     SE_RTTI_ROOT()
 
-    virtual ~SubsystemBase() = default;
+    virtual ~LegacySubsystemBase() = default;
 
 public:
     /** Subsystem이 생성될 때 호출됩니다. */
@@ -26,4 +26,4 @@ public:
 };
 }
 
-SE_DECLARE_REFLECTION(se::SubsystemBase, SE_CORE_API)
+SE_DECLARE_REFLECTION(se::LegacySubsystemBase, SE_CORE_API)

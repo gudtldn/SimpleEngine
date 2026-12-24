@@ -4,7 +4,7 @@
 #include "SimpleEngine/Core/Engine/Engine.h"
 #include "SimpleEngine/Core/Logging/Logging.h"
 #include "SimpleEngine/Core/Reflection/ReflectMacros.h"
-#include "SimpleEngine/Core/Subsystem/SubsystemRegistration.h"
+#include "SimpleEngine/Core/Subsystem/Legacy/SubsystemRegistration.h"
 #include "SimpleEngine/Utility/SubsystemUtils.h"
 
 #include "SDL3/SDL_gpu.h"
@@ -15,7 +15,7 @@
 namespace se
 {
 // TODO: GameServer는 이거 필요없는데
-SE_REGISTER_SUBSYSTEM(RenderSubsystem)
+SE_REGISTER_LEGACY_SUBSYSTEM(RenderSubsystem)
     .DependsOn<WindowSubsystem>()
     .DependsOn<AssetSubsystem>();
 
@@ -303,7 +303,7 @@ SDL_GPUPresentMode RenderSubsystem::DetermineBestPresentMode(SDL_Window* window)
 
 
 SE_REFLECT_BEGIN(se::RenderSubsystem)
-    SE_BASE(se::SubsystemBase)
+    SE_BASE(se::LegacySubsystemBase)
     SE_FIELD(render_device)
     SE_FIELD(render_graph_builder)
     SE_FIELD(render_graph_executor)

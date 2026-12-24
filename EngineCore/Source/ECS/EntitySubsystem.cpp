@@ -1,7 +1,7 @@
 #include "SimpleEngine/ECS/EntitySubsystem.h"
 
 #include "SimpleEngine/Core/Reflection/ReflectMacros.h"
-#include "SimpleEngine/Core/Subsystem/SubsystemRegistration.h"
+#include "SimpleEngine/Core/Subsystem/Legacy/SubsystemRegistration.h"
 #include "SimpleEngine/ECS/ECSRegistry.h"
 
 #include <ranges>
@@ -9,7 +9,7 @@
 
 namespace se
 {
-SE_REGISTER_SUBSYSTEM(EntitySubsystem);
+SE_REGISTER_LEGACY_SUBSYSTEM(EntitySubsystem);
 
 bool EntitySubsystem::Initialize()
 {
@@ -79,7 +79,7 @@ const StringName& EntitySubsystem::GetMainWorldName()
 
 
 SE_REFLECT_BEGIN(se::EntitySubsystem)
-    SE_BASE(se::SubsystemBase)
+    SE_BASE(se::LegacySubsystemBase)
     SE_BASE(se::IUpdatable)
     SE_FIELD(worlds)
 SE_REFLECT_END()

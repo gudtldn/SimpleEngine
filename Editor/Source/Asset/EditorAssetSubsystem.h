@@ -15,7 +15,7 @@
 #include "SimpleEngine/Core/Reflection/Registrar.h"
 #include "SimpleEngine/Core/Reflection/Rtti.h"
 #include "SimpleEngine/Core/Subsystem/IUpdatable.h"
-#include "SimpleEngine/Core/Subsystem/SubsystemBase.h"
+#include "SimpleEngine/Core/Subsystem/Legacy/SubsystemBase.h"
 #include "SimpleEngine/Core/Types/Path.h"
 #include "SimpleEngine/Core/Types/VPath.h"
 
@@ -41,7 +41,7 @@ struct MetaFileContent;
  * Core의 AssetSubsystem에 DDCMissHandler를 등록하여
  * Import 파이프라인을 연결하고, .meta 파일 관리 및 디렉토리 스캔 기능을 제공합니다.
  */
-class EditorAssetSubsystem : public SubsystemBase, public IUpdatable
+class EditorAssetSubsystem : public LegacySubsystemBase, public IUpdatable
 {
     friend struct ::se::Registrar<EditorAssetSubsystem>;
 

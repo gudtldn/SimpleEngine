@@ -11,16 +11,16 @@
 
 namespace se
 {
-class SubsystemBase;
+class LegacySubsystemBase;
 
 namespace detail
 {
 /**
  * Subsystem 생성 및 의존성 정보를 담는 메타데이터
  */
-struct SubsystemMetadata
+struct LegacySubsystemMetadata
 {
-    using SubsystemFactory = Function<std::unique_ptr<SubsystemBase>()>;
+    using SubsystemFactory = Function<std::unique_ptr<LegacySubsystemBase>()>;
 
     SubsystemFactory factory;
 
@@ -35,13 +35,13 @@ struct SubsystemMetadata
  * 메타데이터를 설정하기 위한 체이닝 빌더
  */
 template <typename Subsystem>
-struct SubsystemBuilder
+struct LegacySubsystemBuilder
 {
     TypeId target_id;
 
     template <typename... Dependencies>
-        requires (!traits::IsAnyOfUnqualified<Subsystem, Dependencies...> && (std::derived_from<Dependencies, SubsystemBase> && ...))
-    SubsystemBuilder& DependsOn()
+        requires (!traits::IsAnyOfUnqualified<Subsystem, Dependencies...> && (std::derived_from<Dependencies, LegacySubsystemBase> && ...))
+    LegacySubsystemBuilder& DependsOn()
     {
         (AddDependency<Dependencies>(), ...);
         return *this;
@@ -53,8 +53,8 @@ struct SubsystemBuilder
      * 미지정 시 다른 IUpdatable과의 업데이트 순서가 보장되지 않습니다.
      */
     template <typename... Dependencies>
-        requires (!traits::IsAnyOfUnqualified<Subsystem, Dependencies...> && (std::derived_from<Dependencies, SubsystemBase> && ...))
-    SubsystemBuilder& UpdateDependsOn()
+        requires (!traits::IsAnyOfUnqualified<Subsystem, Dependencies...> && (std::derived_from<Dependencies, LegacySubsystemBase> && ...))
+    LegacySubsystemBuilder& UpdateDependsOn()
     {
         (AddUpdateDependency<Dependencies>(), ...);
         return *this;
@@ -71,65 +71,65 @@ private:
 /**
  * 자동 등록된 서브시스템의 생성자(팩토리)와 메타데이터를 보관하는 레지스트리
  *
- * Engine 초기화 이후 적절한 시점에 SE_REGISTER_SUBSYSTEM에 의해 미리 등록된 Subsystem을 읽어 Engine에 등록합니다.
+ * Engine 초기화 이후 적절한 시점에 SE_REGISTER_LEGACY_SUBSYSTEM에 의해 미리 등록된 Subsystem을 읽어 Engine에 등록합니다.
  */
-class SE_CORE_API SubsystemRegistry
+class SE_CORE_API LegacySubsystemRegistry
 {
 public:
-    static SubsystemRegistry& GetInstance()
+    static LegacySubsystemRegistry& GetInstance()
     {
-        static SubsystemRegistry instance;
+        static LegacySubsystemRegistry instance;
         return instance;
     }
 
-    ~SubsystemRegistry() = default;
+    ~LegacySubsystemRegistry() = default;
 
-    SubsystemRegistry(const SubsystemRegistry&) = delete;
-    SubsystemRegistry& operator=(const SubsystemRegistry&) = delete;
-    SubsystemRegistry(SubsystemRegistry&&) = delete;
-    SubsystemRegistry& operator=(SubsystemRegistry&&) = delete;
+    LegacySubsystemRegistry(const LegacySubsystemRegistry&) = delete;
+    LegacySubsystemRegistry& operator=(const LegacySubsystemRegistry&) = delete;
+    LegacySubsystemRegistry(LegacySubsystemRegistry&&) = delete;
+    LegacySubsystemRegistry& operator=(LegacySubsystemRegistry&&) = delete;
 
 public:
     /** 서브시스템을 등록합니다. */
     template <typename Subsystem>
-        requires std::derived_from<Subsystem, SubsystemBase>
-    static SubsystemBuilder<Subsystem> Register()
+        requires std::derived_from<Subsystem, LegacySubsystemBase>
+    static LegacySubsystemBuilder<Subsystem> Register()
     {
         TypeId id = TypeId::Of<Subsystem>();
 
-        GetInstance().metadata_map.Emplace(id, SubsystemMetadata{
-            .factory = [] static -> std::unique_ptr<SubsystemBase>
+        GetInstance().metadata_map.Emplace(id, LegacySubsystemMetadata{
+            .factory = [] static -> std::unique_ptr<LegacySubsystemBase>
             {
                 return std::make_unique<Subsystem>();
             },
             .dependencies = {}
         });
 
-        return SubsystemBuilder<Subsystem>{ id };
+        return LegacySubsystemBuilder<Subsystem>{ id };
     }
 
-    [[nodiscard]] SubsystemMetadata& GetMetadata(TypeId id) { return metadata_map.FindChecked(id); }
+    [[nodiscard]] LegacySubsystemMetadata& GetMetadata(TypeId id) { return metadata_map.FindChecked(id); }
     [[nodiscard]] const auto& GetMetadataMap() const { return metadata_map; }
 
 private:
-    SubsystemRegistry() = default;
-    HashMap<TypeId, SubsystemMetadata> metadata_map;
+    LegacySubsystemRegistry() = default;
+    HashMap<TypeId, LegacySubsystemMetadata> metadata_map;
 };
 
 template <typename Subsystem>
 template <typename Dependency>
-void SubsystemBuilder<Subsystem>::AddDependency()
+void LegacySubsystemBuilder<Subsystem>::AddDependency()
 {
-    SubsystemRegistry::GetInstance()
+    LegacySubsystemRegistry::GetInstance()
         .GetMetadata(target_id).dependencies
         .Push(TypeId::Of<Dependency>());
 }
 
 template <typename Subsystem>
 template <typename Dependency>
-void SubsystemBuilder<Subsystem>::AddUpdateDependency()
+void LegacySubsystemBuilder<Subsystem>::AddUpdateDependency()
 {
-    SubsystemRegistry::GetInstance()
+    LegacySubsystemRegistry::GetInstance()
         .GetMetadata(target_id).update_dependencies
         .Push(TypeId::Of<Dependency>());
 }
@@ -137,5 +137,5 @@ void SubsystemBuilder<Subsystem>::AddUpdateDependency()
 } // namespace se
 
 /** 서브시스템 클래스의 .cpp 파일 내에서 이 매크로를 호출하여 해당 서브시스템을 엔진에 자동 등록합니다. */
-#define SE_REGISTER_SUBSYSTEM(type) \
-    static const auto type##_Registrar = ::se::detail::SubsystemRegistry::Register<type>()
+#define SE_REGISTER_LEGACY_SUBSYSTEM(type) \
+    static const auto type##_Registrar = ::se::detail::LegacySubsystemRegistry::Register<type>()

@@ -18,13 +18,13 @@
 #include "SimpleEngine/Core/Serialization/BinaryArchive.h"
 #include "SimpleEngine/Core/Serialization/SerializePlanRegistry.h"
 #include "SimpleEngine/Core/Serialization/Serializer.h"
-#include "SimpleEngine/Core/Subsystem/SubsystemRegistration.h"
+#include "SimpleEngine/Core/Subsystem/Legacy/SubsystemRegistration.h"
 #include "SimpleEngine/Utility/Debug.h"
 
 
 namespace se
 {
-SE_REGISTER_SUBSYSTEM(AssetSubsystem);
+SE_REGISTER_LEGACY_SUBSYSTEM(AssetSubsystem);
 
 AssetSubsystem::AssetSubsystem() = default;
 AssetSubsystem::~AssetSubsystem() = default;
@@ -557,7 +557,7 @@ HandleTable& AssetSubsystem::GetHandleTable() const
 
 
 SE_REFLECT_BEGIN(se::AssetSubsystem)
-    SE_BASE(se::SubsystemBase)
+    SE_BASE(se::LegacySubsystemBase)
     SE_FIELD(pool)
     SE_FIELD(registry)
     SE_FIELD(ddc)
