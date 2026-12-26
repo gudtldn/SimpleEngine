@@ -11,6 +11,9 @@
 
 namespace se
 {
+// forward declaration
+class FrameScheduler;
+
 /**
  * Subsystem의 기반 클래스
  */
@@ -37,6 +40,9 @@ public:
 
     /** Subsystem이 해제되기 직전에 호출됩니다. */
     virtual void Release() = 0;
+
+    /** 매 프레임 실행할 함수를 FrameScheduler에 등록합니다. */
+    virtual void RegisterFrameSchedule(FrameScheduler& scheduler) {}
 
 protected:
     /** 의존 목록에 있는 서브시스템을 가져옵니다. */
