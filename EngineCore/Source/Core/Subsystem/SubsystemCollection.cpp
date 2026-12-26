@@ -15,12 +15,6 @@ SubsystemCollection::~SubsystemCollection()
     Release();
 }
 
-void SubsystemCollection::Add(const SubsystemDesc& desc)
-{
-    SE_ASSERT(!FindEntry(desc.id), "SubsystemCollection: {} is already added", desc.name);
-    entries.Push({ .id = desc.id, .desc = &desc, .instance = nullptr });
-}
-
 bool SubsystemCollection::Initialize()
 {
     bool has_missing = false;
@@ -74,6 +68,12 @@ void SubsystemCollection::Release()
             instance.reset();
         }
     }
+}
+
+void SubsystemCollection::Add(const SubsystemDesc& desc)
+{
+    SE_ASSERT(!FindEntry(desc.id), "SubsystemCollection: {} is already added", desc.name);
+    entries.Push({ .id = desc.id, .desc = &desc, .instance = nullptr });
 }
 
 Optional<const SubsystemCollection::Entry&> SubsystemCollection::FindEntry(TypeId id) const
