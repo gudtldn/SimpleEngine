@@ -76,6 +76,17 @@ void SubsystemCollection::Add(const SubsystemDesc& desc)
     entries.Push({ .id = desc.id, .desc = &desc, .instance = nullptr });
 }
 
+void SubsystemCollection::RegisterFrameSchedule(FrameScheduler& scheduler)
+{
+    for (const Entry& entry : entries)
+    {
+        if (entry.instance)
+        {
+            entry.instance->RegisterFrameSchedule(scheduler);
+        }
+    }
+}
+
 Optional<const SubsystemCollection::Entry&> SubsystemCollection::FindEntry(TypeId id) const
 {
     return entries.FindBy([id](const Entry& entry) { return entry.id == id; });

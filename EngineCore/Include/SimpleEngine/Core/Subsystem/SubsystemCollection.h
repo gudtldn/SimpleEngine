@@ -48,6 +48,9 @@ public:
 
     void Add(const SubsystemDesc& desc);
 
+    /** 초기화된 Subsystem의 함수를 FrameScheduler에 등록합니다. */
+    void RegisterFrameSchedule(FrameScheduler& scheduler);
+
     /** 초기화된 Subsystem을 가져옵니다. */
     template <typename T>
         requires std::derived_from<T, SubsystemBase>
