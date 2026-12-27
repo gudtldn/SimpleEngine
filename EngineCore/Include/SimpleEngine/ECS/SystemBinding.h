@@ -70,7 +70,7 @@ auto BindCallable(Fn&& func_obj) -> Function<typename traits::FunctionTraits<std
 
     return [func = std::forward<Fn>(func_obj)](World& world) mutable -> RetType
     {
-        return traits::ApplyTypes<ArgsTypes>([&world, &func]<typename... Ts>
+        return traits::ApplyTypes<ArgsTypes>([&world, &func]<typename... Ts> -> RetType
         {
             return func(SystemParamExtractor<std::remove_cvref_t<Ts>>::Fetch(world)...);
         });

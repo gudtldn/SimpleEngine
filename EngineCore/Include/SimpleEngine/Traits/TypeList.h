@@ -78,7 +78,7 @@ template <template <typename...> typename ListLike, typename... Ts>
 struct ApplyTypesImpl<ListLike<Ts...>>
 {
     template <typename Fn>
-    static constexpr auto Apply(Fn&& func)
+    static constexpr decltype(auto) Apply(Fn&& func)
     {
         return std::forward<Fn>(func).template operator()<Ts...>();
     }
@@ -218,6 +218,7 @@ inline constexpr usize IndexOf = detail::IndexOfImpl<List, T>::Value;
  * @tparam List 타입들을 추출할 목록 (예: TypeList<i32, f32>)
  * @tparam Fn 템플릿 operator()를 가진 제네릭 람다 또는 Functor 타입
  * @param func 추출된 타입들을 템플릿 인자로 받아 호출될 객체
+ * @return func의 반환값 (참조도 그대로 유지)
  *
  * @code
  * using MyList = TypeList<i32, f32>;
@@ -228,7 +229,7 @@ inline constexpr usize IndexOf = detail::IndexOfImpl<List, T>::Value;
  * @endcode
  */
 template <typename List, typename Fn>
-constexpr auto ApplyTypes(Fn&& func)
+constexpr decltype(auto) ApplyTypes(Fn&& func)
     requires requires { detail::ApplyTypesImpl<List>::Apply(std::forward<Fn>(func)); }
 {
     return detail::ApplyTypesImpl<List>::Apply(std::forward<Fn>(func));
