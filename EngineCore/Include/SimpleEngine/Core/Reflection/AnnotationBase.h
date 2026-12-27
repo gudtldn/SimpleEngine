@@ -5,7 +5,6 @@
 #include "SimpleEngine/Core/Reflection/TypeShape.h"
 
 #include <tuple>
-#include <utility>
 
 
 namespace se::detail
@@ -14,14 +13,14 @@ namespace se::detail
 template <typename Tuple>
 consteval auto MakeRefs(const Tuple* values)
 {
-    return [values]<usize... I>(std::index_sequence<I...>)
+    return std::apply([]<typename... Annotations>(const Annotations&... annotations)
     {
-        return FixedArray<AnnotationRef, sizeof...(I)>{
+        return FixedArray<AnnotationRef, sizeof...(Annotations)>{
             AnnotationRef{
-                .type = TypeId::Of<std::tuple_element_t<I, Tuple>>(),
-                .value = &std::get<I>(*values),
+                .type = TypeId::Of<Annotations>(),
+                .value = &annotations,
             }...
         };
-    }(std::make_index_sequence<std::tuple_size_v<Tuple>>{});
+    }, *values);
 }
 } // namespace se::detail
