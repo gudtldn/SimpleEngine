@@ -32,6 +32,9 @@ public:
     /** 매 프레임 호출하여 SDL 이벤트를 폴링하고 Delegate를 Broadcast합니다. */
     void PollEvents();
 
+    /** SDL 이벤트를 Broadcast합니다. */
+    void HandleEvent(const SDL_Event& event);
+
 public:
     /** SDL 이벤트가 발생할 때마다 Broadcast됩니다. */
     MultiDelegate<void(const SDL_Event&)> on_sdl_event;
