@@ -14,6 +14,7 @@
 #include "SimpleEngine/Core/Logging/Backends/ConsoleBackend.h"
 #include "SimpleEngine/Core/Logging/Backends/FileBackend.h"
 #include "SimpleEngine/Core/Subsystem/SubsystemRegistration.h"
+#include "SimpleEngine/Utility/Debug.h"
 #include "SimpleEngine/Utility/StringUtils.h"
 
 #include <ranges>
@@ -63,6 +64,9 @@ Application::~Application() = default;
 
 bool Application::Initialize(const ApplicationDesc& desc)
 {
+    SE_ASSERT(!was_initialized, "Application: Initialize can only be called once. Create a new Application instead.");
+    was_initialized = true;
+
     platform::SetCurrentThreadName("Main Thread");
     LogBackendManager::Get().AddBackend<ConsoleBackend>(SE_BUILD_DEBUG ? ELogColorMode::Always : ELogColorMode::Auto);
 

@@ -38,7 +38,10 @@ public:
     Application& operator=(Application&&) = delete;
 
 public:
-    /** 엔진을 시작합니다. 실패하면 false를 반환합니다. */
+    /**
+     * 엔진을 시작합니다. 실패하면 false를 반환합니다.
+     * @note 실패한 경우를 포함해 한 번만 부를 수 있습니다. 다시 시작하려면 Application을 새로 만듭니다.
+     */
     [[nodiscard]] bool Initialize(const ApplicationDesc& desc);
 
     /** 한 프레임을 실행합니다. */
@@ -72,6 +75,9 @@ public:
 private:
     std::atomic<bool> quit_requested = false;
     std::atomic<bool> has_error = false;
+
+    // Initialize를 부른 적이 있는지 검사
+    bool was_initialized = false;
 
     // 이전 Tick의 시작 시각 (SDL 시작 기준)
     Duration last_tick_time;
