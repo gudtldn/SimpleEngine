@@ -30,6 +30,9 @@ public:
     /** phase 단계에 등록된 함수를 등록한 순서대로 실행합니다. */
     void Schedule(EFramePhase phase) const;
 
+    /** 등록한 함수를 모두 제거합니다. */
+    void Clear();
+
 private:
     // Phase별 실행 함수 목록
     FixedArray<Array<UniqueFunction<void()>>, FRAME_PHASE_COUNT> phases;
