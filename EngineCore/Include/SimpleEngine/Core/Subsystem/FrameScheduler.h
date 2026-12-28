@@ -31,9 +31,7 @@ public:
     void Schedule(EFramePhase phase) const;
 
 private:
-    static constexpr usize PHASE_SIZE = std::to_underlying(EFramePhase::Count);
-
     // Phase별 실행 함수 목록
-    FixedArray<Array<UniqueFunction<void()>>, PHASE_SIZE> phases;
+    FixedArray<Array<UniqueFunction<void()>>, FRAME_PHASE_COUNT> phases;
 };
 } // namespace se
