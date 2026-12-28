@@ -1,4 +1,4 @@
-﻿#include "SimpleEngine/App/Application.h"
+﻿#include "SimpleEngine/App/Legacy/Application.h"
 
 #include "SimpleEngine/App/PerformanceSettings.h"
 #include "SimpleEngine/Asset/AssetSubsystem.h"
@@ -23,20 +23,20 @@
 
 namespace se
 {
-u32 Application::target_fps = 240;
-f64 Application::target_frame_time = 1.0 / static_cast<f64>(target_fps);
+u32 LegacyApplication::target_fps = 240;
+f64 LegacyApplication::target_frame_time = 1.0 / static_cast<f64>(target_fps);
 
-Application* Application::instance = nullptr;
+LegacyApplication* LegacyApplication::instance = nullptr;
 
 
-Application::Application(EApplicationMode in_application_mode)
+LegacyApplication::LegacyApplication(EApplicationMode in_application_mode)
     : application_mode(in_application_mode)
 {
     SE_ASSERT(!instance, "Application instance already exists!");
     instance = this;
 }
 
-Application::~Application()
+LegacyApplication::~LegacyApplication()
 {
     // Engine이 읽는 frame_clock과 events가 Engine보다 먼저 사라지지 않도록 Engine을 먼저 해제합니다.
     engine_instance.reset();
@@ -44,13 +44,13 @@ Application::~Application()
     instance = nullptr;
 }
 
-Application& Application::Get()
+LegacyApplication& LegacyApplication::Get()
 {
     SE_ASSERT(instance, "Application instance is null! Startup must be called first.");
     return *instance;
 }
 
-void Application::Startup(const Optional<Path>& project_file)
+void LegacyApplication::Startup(const Optional<Path>& project_file)
 {
     platform::SetCurrentThreadName("Main Thread");
 
@@ -123,7 +123,7 @@ void Application::Startup(const Optional<Path>& project_file)
     MainLoop();
 }
 
-void Application::Shutdown()
+void LegacyApplication::Shutdown()
 {
     PreRelease();
     ReleaseEngine();
@@ -132,7 +132,7 @@ void Application::Shutdown()
     ConsoleLog(ELogLevel::Info, "shutdown");
 }
 
-void Application::MainLoop()
+void LegacyApplication::MainLoop()
 {
     is_running = true;
 
@@ -171,7 +171,7 @@ void Application::MainLoop()
     }
 }
 
-bool Application::PreInitialize()
+bool LegacyApplication::PreInitialize()
 {
     engine_instance = std::make_unique<Engine>(project_file_path);
     if (engine_instance == nullptr)
@@ -185,12 +185,12 @@ bool Application::PreInitialize()
     return true;
 }
 
-void Application::RegisterSubsystems()
+void LegacyApplication::RegisterSubsystems()
 {
     engine_instance->LoadRegisteredSubsystems();
 }
 
-bool Application::InitializeEngine()
+bool LegacyApplication::InitializeEngine()
 {
     if (!events.Initialize())
     {
@@ -205,7 +205,7 @@ bool Application::InitializeEngine()
     return true;
 }
 
-bool Application::PostInitialize()
+bool LegacyApplication::PostInitialize()
 {
     // 이벤트 핸들러 등록
     events.on_quit_requested.Add([this]
@@ -233,7 +233,7 @@ bool Application::PostInitialize()
     return true;
 }
 
-void Application::ProcessPlatformEvents()
+void LegacyApplication::ProcessPlatformEvents()
 {
     // 입력 상태 프레임 초기화 (PollEvents 전에 호출되어야 함)
     if (InputSubsystem* input_sys = engine_instance->GetSubsystem<InputSubsystem>())
@@ -244,7 +244,7 @@ void Application::ProcessPlatformEvents()
     events.PollEvents();
 }
 
-void Application::Update(f64 delta_time)
+void LegacyApplication::Update(f64 delta_time)
 {
     engine_instance->UpdateFrame(delta_time);
 
@@ -254,15 +254,15 @@ void Application::Update(f64 delta_time)
     }
 }
 
-void Application::Render()
+void LegacyApplication::Render()
 {
 }
 
-void Application::PreRelease()
+void LegacyApplication::PreRelease()
 {
 }
 
-void Application::ReleaseEngine()
+void LegacyApplication::ReleaseEngine()
 {
     if (is_initialized)
     {
@@ -271,7 +271,7 @@ void Application::ReleaseEngine()
     }
 }
 
-void Application::PostRelease()
+void LegacyApplication::PostRelease()
 {
 }
 } // namespace se

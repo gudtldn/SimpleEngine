@@ -1,6 +1,6 @@
 #include "UI/Panels/DebugPanel.h"
 
-#include "SimpleEngine/App/Application.h"
+#include "SimpleEngine/App/Legacy/Application.h"
 #include "SimpleEngine/Core/Engine/Engine.h"
 #include "SimpleEngine/Core/Input/InputSubsystem.h"
 #include "SimpleEngine/Core/Memory/MemoryStats.h"
@@ -76,10 +76,10 @@ void DebugPanel::DrawContent()
             ImVec2(0, 80)
         );
 
-        i32 target_fps = static_cast<i32>(Application::GetTargetFps());
+        i32 target_fps = static_cast<i32>(LegacyApplication::GetTargetFps());
         if (ImGui::SliderInt("Target FPS", &target_fps, 1, 2400))
         {
-            Application::SetTargetFps(target_fps);
+            LegacyApplication::SetTargetFps(target_fps);
         }
     }
 

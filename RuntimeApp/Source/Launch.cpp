@@ -1,4 +1,4 @@
-#include "SimpleEngine/App/Application.h"
+#include "SimpleEngine/App/Legacy/Application.h"
 #include "SimpleEngine/App/CommandLine.h"
 #include "SimpleEngine/Core/Container/String.h"
 
@@ -9,11 +9,11 @@
  * 게임 런타임 전용 Application
  * Editor 없이 순수 엔진 + 게임 로직만 실행합니다.
  */
-class RuntimeApplication : public se::Application
+class RuntimeApplication : public se::LegacyApplication
 {
 public:
     RuntimeApplication()
-        : Application(se::EApplicationMode::GameClient)
+        : LegacyApplication(se::EApplicationMode::GameClient)
     {
     }
 };

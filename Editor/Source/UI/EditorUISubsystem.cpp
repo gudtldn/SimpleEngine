@@ -13,7 +13,7 @@
 #include "SimpleEditor/UI/EditorUISettings.h"
 #include "SimpleEditor/Core/EditorContextSubsystem.h"
 
-#include "SimpleEngine/App/Application.h"
+#include "SimpleEngine/App/Legacy/Application.h"
 #include "SimpleEngine/Core/Concurrency/JobSystem.h"
 #include "SimpleEngine/Core/Config/Config.h"
 #include "SimpleEngine/Core/Engine/Engine.h"
@@ -311,7 +311,7 @@ void EditorUISubsystem::DrawMainMenu()
 
             if (ImGui::MenuItem("Exit"))
             {
-                Application::Get().RequestQuit();
+                LegacyApplication::Get().RequestQuit();
             }
             ImGui::EndMenu();
         }

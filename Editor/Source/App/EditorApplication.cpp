@@ -41,7 +41,7 @@
 namespace se::editor
 {
 EditorApplication::EditorApplication()
-    : Application(se::EApplicationMode::Editor)
+    : LegacyApplication(se::EApplicationMode::Editor)
 {
 }
 
@@ -53,12 +53,12 @@ void EditorApplication::Startup(const Optional<Path>& project_file)
         manager.AddBackend<EditorConsoleBackend>();
     }
 
-    Application::Startup(project_file);
+    LegacyApplication::Startup(project_file);
 }
 
 void EditorApplication::RegisterSubsystems()
 {
-    Application::RegisterSubsystems();
+    LegacyApplication::RegisterSubsystems();
 
     // Window 초기화
     if (WindowSubsystem* window_subsystem = se::GetSubsystem<WindowSubsystem>())
@@ -105,12 +105,12 @@ void EditorApplication::RegisterSubsystems()
 
 bool EditorApplication::PostInitialize()
 {
-    return Application::PostInitialize();
+    return LegacyApplication::PostInitialize();
 }
 
 void EditorApplication::Render()
 {
-    Application::Render();
+    LegacyApplication::Render();
 
     EditorViewportSubsystem& viewport_subsystem = se::GetSubsystemChecked<EditorViewportSubsystem>();
     ViewportGizmo& gizmo = viewport_subsystem.GetGizmo();
