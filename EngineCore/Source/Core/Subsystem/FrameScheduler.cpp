@@ -17,4 +17,12 @@ void FrameScheduler::Schedule(EFramePhase phase) const
         func();
     }
 }
+
+void FrameScheduler::Clear()
+{
+    for (auto& funcs : phases)
+    {
+        funcs.Clear();
+    }
+}
 } // namespace se
