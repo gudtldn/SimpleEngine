@@ -24,7 +24,7 @@ class LegacySubsystemBase;
  * 엔진의 핵심 기능을 담당하는 클래스입니다.
  * Subsystem의 Register, Initialize, Release 및 Update와 같은 동작을 관리합니다.
  */
-class SE_CORE_API Engine
+class [[deprecated("Use se::Application instead.")]] SE_CORE_API Engine
 {
 public:
     /**

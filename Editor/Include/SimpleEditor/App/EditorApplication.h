@@ -11,7 +11,7 @@ namespace se { struct FramePacket; }
 
 namespace se::editor
 {
-class SE_EDITOR_API EditorApplication : public se::LegacyApplication
+class [[deprecated("Use se::Application and se::Run instead.")]] SE_EDITOR_API EditorApplication : public se::LegacyApplication
 {
 public:
     EditorApplication();

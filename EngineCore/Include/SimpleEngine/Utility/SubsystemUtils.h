@@ -13,7 +13,8 @@ namespace se
  * Engine에 등록된 Subsystem을 가져옵니다.
  * @return Subsystem을 반환, 등록되어 있지 않다면 nullptr
  */
-[[nodiscard]] SE_CORE_API LegacySubsystemBase* GetSubsystem(TypeId type_id);
+[[nodiscard, deprecated("Use se::SubsystemBase::GetRequired() instead.")]]
+SE_CORE_API LegacySubsystemBase* GetSubsystem(TypeId type_id);
 
 /**
  * Engine에 등록된 Subsystem을 가져옵니다.
@@ -22,7 +23,8 @@ namespace se
  */
 template <typename Subsystem>
     requires std::derived_from<Subsystem, LegacySubsystemBase>
-[[nodiscard]] Subsystem* GetSubsystem()
+[[nodiscard, deprecated("Use se::SubsystemBase::GetRequired() instead.")]]
+Subsystem* GetSubsystem()
 {
     return static_cast<Subsystem*>(GetSubsystem(TypeId::Of<Subsystem>()));
 }
@@ -36,7 +38,8 @@ template <typename Subsystem>
  */
 template <typename Subsystem>
     requires std::derived_from<Subsystem, LegacySubsystemBase>
-[[nodiscard]] Subsystem& GetSubsystemChecked()
+[[nodiscard, deprecated("Use se::SubsystemBase::GetRequired() instead.")]]
+Subsystem& GetSubsystemChecked()
 {
     Subsystem* subsystem = GetSubsystem<Subsystem>();
     SE_ASSERT(subsystem, "Subsystem {} is not registered.", TypeNameOf<Subsystem>());
@@ -51,7 +54,8 @@ template <typename Subsystem>
  */
 template <typename... Subsystems>
     requires (std::derived_from<Subsystems, LegacySubsystemBase> && ...)
-[[nodiscard]] std::tuple<Subsystems*...> GetSubsystems()
+[[nodiscard, deprecated("Use se::SubsystemBase::GetAllRequired() instead.")]]
+std::tuple<Subsystems*...> GetSubsystems()
 {
     return { GetSubsystem<Subsystems>()... };
 }
@@ -65,7 +69,8 @@ template <typename... Subsystems>
  */
 template <typename... Subsystems>
     requires (std::derived_from<Subsystems, LegacySubsystemBase> && ...)
-[[nodiscard]] std::tuple<Subsystems&...> GetSubsystemsChecked()
+[[nodiscard, deprecated("Use se::SubsystemBase::GetAllRequired() instead.")]]
+std::tuple<Subsystems&...> GetSubsystemsChecked()
 {
     return { GetSubsystemChecked<Subsystems>()... };
 }

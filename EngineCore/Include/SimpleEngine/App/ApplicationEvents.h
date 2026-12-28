@@ -30,6 +30,7 @@ public:
     void Release();
 
     /** 매 프레임 호출하여 SDL 이벤트를 폴링하고 Delegate를 Broadcast합니다. */
+    [[deprecated("Use se::Run, or poll SDL events and pass each one to HandleEvent().")]]
     void PollEvents();
 
     /** SDL 이벤트를 Broadcast합니다. */
