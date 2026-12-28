@@ -73,7 +73,7 @@ private:
  *
  * Engine 초기화 이후 적절한 시점에 SE_REGISTER_LEGACY_SUBSYSTEM에 의해 미리 등록된 Subsystem을 읽어 Engine에 등록합니다.
  */
-class SE_CORE_API LegacySubsystemRegistry
+class [[deprecated("Use SE_REGISTER_SUBSYSTEM and se::SubsystemRegistry instead.")]] SE_CORE_API LegacySubsystemRegistry
 {
 public:
     static LegacySubsystemRegistry& GetInstance()

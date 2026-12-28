@@ -27,7 +27,7 @@ enum class EApplicationMode : u8
 /**
  * 애플리케이션의 전체 수명 주기와 전역 상태를 관리하는 기본 클래스
  */
-class SE_CORE_API LegacyApplication
+class [[deprecated("Use se::Application and se::Run instead.")]] SE_CORE_API LegacyApplication
 {
 public:
     explicit LegacyApplication(EApplicationMode in_application_mode = EApplicationMode::GameClient);

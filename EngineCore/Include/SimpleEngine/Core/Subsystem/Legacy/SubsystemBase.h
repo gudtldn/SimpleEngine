@@ -10,7 +10,7 @@ namespace se
 /**
  * Engine에서 사용되는 Subsystem의 기본 구조를 정의하는 인터페이스 클래스
  */
-class SE_CORE_API LegacySubsystemBase
+class [[deprecated("Use se::SubsystemBase instead.")]] SE_CORE_API LegacySubsystemBase
 {
 public:
     SE_RTTI_ROOT()
