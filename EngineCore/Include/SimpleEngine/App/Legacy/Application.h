@@ -27,18 +27,18 @@ enum class EApplicationMode : u8
 /**
  * 애플리케이션의 전체 수명 주기와 전역 상태를 관리하는 기본 클래스
  */
-class SE_CORE_API Application
+class SE_CORE_API LegacyApplication
 {
 public:
-    explicit Application(EApplicationMode in_application_mode = EApplicationMode::GameClient);
-    virtual ~Application();
+    explicit LegacyApplication(EApplicationMode in_application_mode = EApplicationMode::GameClient);
+    virtual ~LegacyApplication();
 
-    Application(const Application&) = delete;
-    Application& operator=(const Application&) = delete;
-    Application(Application&&) = delete;
-    Application& operator=(Application&&) = delete;
+    LegacyApplication(const LegacyApplication&) = delete;
+    LegacyApplication& operator=(const LegacyApplication&) = delete;
+    LegacyApplication(LegacyApplication&&) = delete;
+    LegacyApplication& operator=(LegacyApplication&&) = delete;
 
-    static Application& Get();
+    static LegacyApplication& Get();
 
 public:
     /**
@@ -106,7 +106,7 @@ protected:
     Path project_file_path;
 
 private:
-    static Application* instance;
+    static LegacyApplication* instance;
 
     // 프레임 pacing 정책
     static u32 target_fps;        // 목표 FPS

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "SimpleEditor/EditorCommon.h"
-#include "SimpleEngine/App/Application.h"
+#include "SimpleEngine/App/Legacy/Application.h"
 
 #include "SDL3/SDL_gpu.h"
 
@@ -11,7 +11,7 @@ namespace se { struct FramePacket; }
 
 namespace se::editor
 {
-class SE_EDITOR_API EditorApplication : public se::Application
+class SE_EDITOR_API EditorApplication : public se::LegacyApplication
 {
 public:
     EditorApplication();

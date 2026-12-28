@@ -1,7 +1,7 @@
 #include "UI/Panels/SettingsPanel.h"
 #include "SimpleEditor/UI/PropertyDrawer/PropertyDrawer.h"
 
-#include "SimpleEngine/App/Application.h"
+#include "SimpleEngine/App/Legacy/Application.h"
 #include "SimpleEngine/Core/Config/Config.h"
 #include "SimpleEngine/Core/Engine/Engine.h"
 #include "SimpleEngine/Core/Logging/Logging.h"
@@ -171,7 +171,7 @@ void SettingsPanel::SaveSettings()
         needs_save = false;
 
         // 즉시 적용 가능한 설정 반영
-        Application::SetTargetFps(performance_settings.target_fps);
+        LegacyApplication::SetTargetFps(performance_settings.target_fps);
     }
 }
 
