@@ -1,5 +1,6 @@
 ﻿#include "gtest/gtest.h"
 
+#include "SimpleEngine/App/Application.h"
 #include "SimpleEngine/Core/Container/String.h"
 #include "SimpleEngine/Core/Reflection/ReflectMacros.h"
 #include "SimpleEngine/Core/Subsystem/SubsystemCollection.h"
@@ -128,6 +129,22 @@ public:
 };
 
 SE_REGISTER_SUBSYSTEM(RegisteredSubsystem);
+
+class ApplicationUser final : public SubsystemBase
+{
+public:
+    SE_RTTI(ApplicationUser)
+
+    bool Initialize() override
+    {
+        received_application = &GetApplication();
+        return true;
+    }
+
+    void Release() override {}
+
+    Application* received_application = nullptr;
+};
 } // namespace se_subsystem_collection_test
 
 SE_DECLARE_REFLECTION(se_subsystem_collection_test::FakeWindow)
@@ -137,6 +154,7 @@ SE_DECLARE_REFLECTION(se_subsystem_collection_test::FailingSubsystem)
 SE_DECLARE_REFLECTION(se_subsystem_collection_test::CycleA)
 SE_DECLARE_REFLECTION(se_subsystem_collection_test::CycleB)
 SE_DECLARE_REFLECTION(se_subsystem_collection_test::RegisteredSubsystem)
+SE_DECLARE_REFLECTION(se_subsystem_collection_test::ApplicationUser)
 
 SE_REFLECT_BEGIN(se_subsystem_collection_test::FakeWindow)
     SE_BASE(se::SubsystemBase)
@@ -166,6 +184,10 @@ SE_REFLECT_BEGIN(se_subsystem_collection_test::RegisteredSubsystem)
     SE_BASE(se::SubsystemBase)
 SE_REFLECT_END()
 
+SE_REFLECT_BEGIN(se_subsystem_collection_test::ApplicationUser)
+    SE_BASE(se::SubsystemBase)
+SE_REFLECT_END()
+
 using namespace se_subsystem_collection_test;
 
 
@@ -173,6 +195,8 @@ class SubsystemCollectionTest : public testing::Test
 {
 protected:
     void SetUp() override { events.Clear(); }
+
+    Application application;
 };
 
 TEST_F(SubsystemCollectionTest, InitializesDependenciesFirst)
@@ -182,7 +206,7 @@ TEST_F(SubsystemCollectionTest, InitializesDependenciesFirst)
     collection.Add<FakeWindow>();
     collection.Add<FakeInput>();
 
-    ASSERT_TRUE(collection.Initialize());
+    ASSERT_TRUE(collection.Initialize(application));
 
     // 의존 관계가 없는 Input과 Window는 이름순입니다.
     EXPECT_STREQ(events.CStr(), "+Input +Window +Viewport ");
@@ -195,7 +219,7 @@ TEST_F(SubsystemCollectionTest, GivesRequiredSubsystems)
     collection.Add<FakeWindow>();
     collection.Add<FakeInput>();
 
-    ASSERT_TRUE(collection.Initialize());
+    ASSERT_TRUE(collection.Initialize(application));
 
     const auto viewport = collection.TryGet<FakeViewport>();
     const auto window = collection.TryGet<FakeWindow>();
@@ -207,13 +231,26 @@ TEST_F(SubsystemCollectionTest, GivesRequiredSubsystems)
     EXPECT_EQ(viewport->input_from_all, &*input);
 }
 
+TEST_F(SubsystemCollectionTest, GivesApplication)
+{
+    SubsystemCollection collection;
+    collection.Add<ApplicationUser>();
+
+    ASSERT_TRUE(collection.Initialize(application));
+
+    const auto user = collection.TryGet<ApplicationUser>();
+    ASSERT_TRUE(user);
+
+    EXPECT_EQ(user->received_application, &application);
+}
+
 TEST_F(SubsystemCollectionTest, ReleasesInReverseOrder)
 {
     SubsystemCollection collection;
     collection.Add<FakeViewport>();
     collection.Add<FakeWindow>();
     collection.Add<FakeInput>();
-    ASSERT_TRUE(collection.Initialize());
+    ASSERT_TRUE(collection.Initialize(application));
     events.Clear();
 
     collection.Release();
@@ -229,7 +266,7 @@ TEST_F(SubsystemCollectionTest, ReleasesOnlyInitializedSubsystemsOnFailure)
     collection.Add<FakeWindow>();
     collection.Add<FakeInput>();
 
-    EXPECT_FALSE(collection.Initialize());
+    EXPECT_FALSE(collection.Initialize(application));
 
     EXPECT_STREQ(events.CStr(), "+Input +Window +Failing -Window -Input ");
 }
@@ -240,7 +277,7 @@ TEST_F(SubsystemCollectionTest, FailsOnCircularDependency)
     collection.Add<CycleA>();
     collection.Add<CycleB>();
 
-    EXPECT_FALSE(collection.Initialize());
+    EXPECT_FALSE(collection.Initialize(application));
 
     EXPECT_STREQ(events.CStr(), "");
 }
@@ -251,7 +288,7 @@ TEST_F(SubsystemCollectionTest, FailsOnMissingDependency)
     collection.Add<FakeViewport>();
     collection.Add<FakeWindow>();
 
-    EXPECT_FALSE(collection.Initialize());
+    EXPECT_FALSE(collection.Initialize(application));
 
     EXPECT_STREQ(events.CStr(), "");
 }

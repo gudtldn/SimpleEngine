@@ -12,6 +12,7 @@
 namespace se
 {
 // forward declaration
+class Application;
 class FrameScheduler;
 
 /**
@@ -45,6 +46,9 @@ public:
     virtual void RegisterFrameSchedule(FrameScheduler& scheduler) {}
 
 protected:
+    /** Application을 가져옵니다. */
+    [[nodiscard]] Application& GetApplication() const { return *application; }
+
     /** 의존 목록에 있는 서브시스템을 가져옵니다. */
     template <typename Subsystem, typename Self>
     [[nodiscard]] Subsystem& GetRequired(this const Self& self)
@@ -66,6 +70,8 @@ protected:
     }
 
 protected:
+    Application* application = nullptr;
+
     // Requires에 적은 의존성을 순서대로 담는 배열
     Array<SubsystemBase*> dependencies;
 };

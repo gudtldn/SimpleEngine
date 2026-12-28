@@ -1,0 +1,89 @@
+﻿#pragma once
+
+#include "SimpleEngine/App/ApplicationEvents.h"
+#include "SimpleEngine/Core/Container/String.h"
+#include "SimpleEngine/Core/Subsystem/FrameScheduler.h"
+#include "SimpleEngine/Core/Subsystem/SubsystemCollection.h"
+#include "SimpleEngine/Core/Time/FrameClock.h"
+#include "SimpleEngine/Core/Types/Path.h"
+
+#include <atomic>
+#include <memory>
+
+
+namespace se
+{
+// forward declaration
+class AsyncFileIO;
+class Config;
+class JobSystem;
+
+/** Application 초기화에 필요한 정보 */
+struct ApplicationDesc
+{
+    String app_name;
+    Path project_file;
+};
+
+/** 엔진의 전체 수명 주기를 관리하는 클래스 */
+class SE_CORE_API Application final
+{
+public:
+    Application();
+    ~Application();
+
+    Application(const Application&) = delete;
+    Application& operator=(const Application&) = delete;
+    Application(Application&&) = delete;
+    Application& operator=(Application&&) = delete;
+
+public:
+    /** 엔진을 시작합니다. 실패하면 false를 반환합니다. */
+    [[nodiscard]] bool Initialize(const ApplicationDesc& desc);
+
+    /** 한 프레임을 실행합니다. */
+    void Tick();
+
+    /** Initialize의 반대 순서로 정리합니다. */
+    void Release();
+
+    /** 플랫폼 이벤트를 구독자에게 알립니다. */
+    void HandleEvent(const SDL_Event& event);
+
+public:
+    /** 정상 종료를 요청합니다. */
+    void RequestQuit() { quit_requested = true; }
+
+    /** 오류로 인한 종료를 요청합니다. */
+    void RequestErrorQuit()
+    {
+        // 종료 요청을 본 스레드가 오류 여부도 볼 수 있도록 has_error를 먼저 저장
+        has_error = true;
+        quit_requested = true;
+    }
+
+    [[nodiscard]] bool IsQuitRequested() const { return quit_requested; }
+    [[nodiscard]] bool HasError() const { return has_error; }
+
+    [[nodiscard]] Config& GetConfig() const { return *config; }
+    [[nodiscard]] ApplicationEvents& GetEvents() { return events; }
+    [[nodiscard]] const FrameClock& GetFrameClock() const { return frame_clock; }
+
+private:
+    std::atomic<bool> quit_requested = false;
+    std::atomic<bool> has_error = false;
+
+    // 이전 Tick의 시작 시각 (SDL 시작 기준)
+    Duration last_tick_time;
+
+    std::unique_ptr<Config> config;
+    ApplicationEvents events;
+    FrameClock frame_clock;
+    FrameScheduler frame_scheduler;
+
+    std::unique_ptr<JobSystem> job_system;
+    std::unique_ptr<AsyncFileIO> async_file_io;
+
+    SubsystemCollection subsystems;
+};
+} // namespace se

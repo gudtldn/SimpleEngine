@@ -1,5 +1,6 @@
 ﻿#include "gtest/gtest.h"
 
+#include "SimpleEngine/App/Application.h"
 #include "SimpleEngine/Core/Container/String.h"
 #include "SimpleEngine/Core/Reflection/ReflectMacros.h"
 #include "SimpleEngine/Core/Subsystem/FrameScheduler.h"
@@ -111,10 +112,11 @@ TEST(FrameSchedulerTest, RunsRequiredSubsystemFirst)
     update_events.Clear();
 
     // 이름순으로는 Viewport가 Window보다 앞섭니다.
+    Application application;
     SubsystemCollection collection;
     collection.Add<FakeViewport>();
     collection.Add<FakeWindow>();
-    ASSERT_TRUE(collection.Initialize());
+    ASSERT_TRUE(collection.Initialize(application));
 
     FrameScheduler scheduler;
     collection.RegisterFrameSchedule(scheduler);

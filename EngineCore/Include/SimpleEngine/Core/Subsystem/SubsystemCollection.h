@@ -13,6 +13,9 @@
 
 namespace se
 {
+// forward declaration
+class Application;
+
 /**
  * Subsystem의 의존성 정렬과 수명을 관리하는 클래스
  */
@@ -32,7 +35,7 @@ public:
      * 의존 순서대로 Subsystem을 생성하고 초기화합니다.
      * 실패하면 이미 초기화한 것을 역순으로 해제하고 false를 반환합니다.
      */
-    [[nodiscard]] bool Initialize();
+    [[nodiscard]] bool Initialize(Application& application);
 
     /** 초기화한 순서의 역순으로 해제합니다. */
     void Release();
