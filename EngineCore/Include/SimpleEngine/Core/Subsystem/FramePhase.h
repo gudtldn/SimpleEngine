@@ -2,6 +2,8 @@
 
 #include "SimpleEngine/Core/HAL/PlatformTypes.h"
 
+#include <utility>
+
 
 namespace se
 {
@@ -18,4 +20,7 @@ enum class EFramePhase : u8
 
     Count,
 };
+
+/** 프레임 단계의 개수 */
+inline constexpr usize FRAME_PHASE_COUNT = std::to_underlying(EFramePhase::Count);
 } // namespace se

@@ -5,7 +5,6 @@
 #include "SimpleEngine/Core/Subsystem/FrameScheduler.h"
 #include "SimpleEngine/Core/Subsystem/SubsystemCollection.h"
 
-#include <utility>
 
 using namespace se;
 
@@ -86,7 +85,7 @@ TEST(FrameSchedulerTest, RunsInPhaseOrderRegardlessOfAddOrder)
     scheduler.Add(EFramePhase::PreUpdate, [&events] { events += "PreUpdate "; });
 
     // EFramePhase 선언 순서대로 모든 단계를 실행
-    for (u8 i = 0; i < std::to_underlying(EFramePhase::Count); ++i)
+    for (usize i = 0; i < FRAME_PHASE_COUNT; ++i)
     {
         scheduler.Schedule(static_cast<EFramePhase>(i));
     }
