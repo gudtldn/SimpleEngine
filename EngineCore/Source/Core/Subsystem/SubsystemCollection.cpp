@@ -15,7 +15,7 @@ SubsystemCollection::~SubsystemCollection()
     Release();
 }
 
-bool SubsystemCollection::Initialize()
+bool SubsystemCollection::Initialize(Application& application)
 {
     bool has_missing = false;
     for (const Entry& entry : entries)
@@ -38,6 +38,8 @@ bool SubsystemCollection::Initialize()
     for (Entry& entry : entries)
     {
         std::unique_ptr<SubsystemBase> subsystem = entry.desc->create();
+        subsystem->application = &application;
+
         for (const SubsystemDependency& dependency : entry.desc->dependencies)
         {
             // 정렬되어 있으므로 의존 대상은 이미 초기화되어 있음을 보장
