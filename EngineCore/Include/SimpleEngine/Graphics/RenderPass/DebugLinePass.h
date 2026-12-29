@@ -21,7 +21,7 @@ namespace se
  *
  * - Depth Test ON, Depth Write OFF 씬 지오메트리에 가려지지만 씬 깊이에 영향을 주지 않습니다.
  * - 두꺼운 라인 지원 계획: 현재 LINELIST(1px) 사용. 추후 TRIANGLELIST+CPU quad-expand로 전환 예정.
- *   API(DrawDebugLine)는 변경 없음, DebugLinePass 내부만 교체하면 됩니다.
+ *   API(DebugLineBuffer::DrawLine)는 변경 없음, DebugLinePass 내부만 교체하면 됩니다.
  */
 class SE_CORE_API DebugLinePass : public RenderPassBase
 {
