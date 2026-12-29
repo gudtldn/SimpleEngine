@@ -31,6 +31,7 @@
 #include "SimpleEngine/Core/Reflection/ReflectMacros.h"
 #include "SimpleEngine/Core/Serialization/JsonArchive.h"
 #include "SimpleEngine/Core/Subsystem/Legacy/SubsystemRegistration.h"
+#include "SimpleEngine/Core/Time/FrameClock.h"
 #include "SimpleEngine/Core/Types/VPath.h"
 #include "SimpleEngine/ECS/EntitySubsystem.h"
 #include "SimpleEngine/ECS/World.h"
@@ -60,6 +61,13 @@ SE_REGISTER_LEGACY_SUBSYSTEM(EditorUISubsystem)
 
 bool EditorUISubsystem::Initialize()
 {
+    const FrameClock* frame_clock = Engine::Get().GetFrameClock();
+    if (!frame_clock)
+    {
+        ConsoleLog(ELogLevel::Error, "EditorUISubsystem: FrameClock is not set");
+        return false;
+    }
+
     const auto [window_subsystem, render_subsystem] = GetSubsystems<WindowSubsystem, const RenderSubsystem>();
 
     SDL_Window* main_window = window_subsystem->GetMainWindow();
@@ -120,20 +128,31 @@ bool EditorUISubsystem::Initialize()
         ConsoleLog(ELogLevel::Warning, "EditorUISubsystem: ApplicationEvents is not set, SDL events are not subscribed");
     }
 
+    Config& config = Engine::GetConfig();
+    AssetSubsystem& asset_subsystem = GetSubsystemChecked<AssetSubsystem>();
+    InputSubsystem& input_subsystem = GetSubsystemChecked<InputSubsystem>();
+    EntitySubsystem& entity_subsystem = GetSubsystemChecked<EntitySubsystem>();
+    EditorContextSubsystem& editor_context = GetSubsystemChecked<EditorContextSubsystem>();
+    EditorAssetSubsystem& editor_asset_subsystem = GetSubsystemChecked<EditorAssetSubsystem>();
+    EditorViewportSubsystem& viewport_subsystem = GetSubsystemChecked<EditorViewportSubsystem>();
+
     // 일단 명시적으로 Register 코드 작성
-    RegisterPanel<AssetsBrowserPanel>("AssetsBrowserPanel");
-    RegisterPanel<CameraPanel>("CameraPanel");
-    RegisterPanel<DebugPanel>("DebugPanel");
-    RegisterPanel<DetailPanel>("DetailPanel");
-    RegisterPanel<EditorConsolePanel>("EditorConsolePanel");
+    RegisterPanel<AssetsBrowserPanel>(
+        "AssetsBrowserPanel",
+        asset_subsystem, entity_subsystem, editor_context.GetSelection(), editor_asset_subsystem
+    );
+    RegisterPanel<CameraPanel>("CameraPanel", viewport_subsystem);
+    RegisterPanel<DebugPanel>("DebugPanel", *frame_clock, *render_subsystem, input_subsystem);
+    RegisterPanel<DetailPanel>("DetailPanel", entity_subsystem, editor_context);
+    RegisterPanel<EditorConsolePanel>("EditorConsolePanel", config);
     RegisterPanel<ImGuiDemoPanel>("ImGuiDemoPanel");
-    RegisterPanel<OutlinerPanel>("OutlinerPanel");
-    RegisterPanel<SettingsPanel>("SettingsPanel");
-    RegisterPanel<ViewportPanel>("ViewportPanel_Main", "ViewportPanel_Main", true);
-    RegisterPanel<ViewportPanel>("ViewportPanel_Sub1", "ViewportPanel_Sub1", false);
-    RegisterPanel<ViewportPanel>("ViewportPanel_Sub2", "ViewportPanel_Sub2", false);
-    RegisterPanel<ViewportPanel>("ViewportPanel_Sub3", "ViewportPanel_Sub3", false);
-    RegisterPanel<WorldResourcePanel>("WorldResourcePanel");
+    RegisterPanel<OutlinerPanel>("OutlinerPanel", entity_subsystem, editor_context);
+    RegisterPanel<SettingsPanel>("SettingsPanel", config);
+    RegisterPanel<ViewportPanel>("ViewportPanel_Main", viewport_subsystem, "ViewportPanel_Main", true);
+    RegisterPanel<ViewportPanel>("ViewportPanel_Sub1", viewport_subsystem, "ViewportPanel_Sub1", false);
+    RegisterPanel<ViewportPanel>("ViewportPanel_Sub2", viewport_subsystem, "ViewportPanel_Sub2", false);
+    RegisterPanel<ViewportPanel>("ViewportPanel_Sub3", viewport_subsystem, "ViewportPanel_Sub3", false);
+    RegisterPanel<WorldResourcePanel>("WorldResourcePanel", entity_subsystem);
 
     return true;
 }

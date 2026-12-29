@@ -5,12 +5,23 @@
 #include "SimpleEngine/Core/Container/FixedArray.h"
 
 
+namespace se
+{
+class FrameClock;
+class InputSubsystem;
+class RenderSubsystem;
+} // namespace se
+
 namespace se::editor
 {
 class DebugPanel : public IEditorPanel
 {
 public:
-    DebugPanel();
+    DebugPanel(
+        const FrameClock& in_frame_clock,
+        const RenderSubsystem& in_render_subsystem,
+        InputSubsystem& in_input_subsystem
+    );
 
     [[nodiscard]] virtual const char* GetName() const override;
 
@@ -20,6 +31,10 @@ protected:
 
 private:
     static constexpr i32 MAX_FPS_SAMPLES = 200;
+
+    const FrameClock& frame_clock;
+    const RenderSubsystem& render_subsystem;
+    InputSubsystem& input_subsystem;
 
     /** FPS 그래프용 순환 버퍼 */
     FixedArray<f32, MAX_FPS_SAMPLES> fps_history{};

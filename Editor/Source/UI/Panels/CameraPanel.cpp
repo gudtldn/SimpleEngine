@@ -6,7 +6,6 @@
 #include "SimpleEditor/UI/PropertyDrawer/PropertyDrawer.h"
 
 #include "SimpleEngine/Core/Reflection/TypeRegistry.h"
-#include "SimpleEngine/Utility/SubsystemUtils.h"
 
 #include "imgui.h"
 
@@ -15,6 +14,11 @@
 
 namespace se::editor
 {
+CameraPanel::CameraPanel(EditorViewportSubsystem& in_viewport_subsystem)
+    : viewport_subsystem(in_viewport_subsystem)
+{
+}
+
 const char* CameraPanel::GetName() const
 {
     return "EditorCamera";
@@ -22,17 +26,11 @@ const char* CameraPanel::GetName() const
 
 void CameraPanel::DrawContent()
 {
-    EditorViewportSubsystem* viewport_subsystem = GetSubsystem<EditorViewportSubsystem>();
-    if (!viewport_subsystem)
-    {
-        return;
-    }
-
-    auto valid_cameras_view = viewport_subsystem->GetViewports()
+    auto valid_cameras_view = viewport_subsystem.GetViewports()
         | std::views::keys
         | std::views::transform([&](const StringName& id)
         {
-            return std::pair{ id, viewport_subsystem->GetViewportCamera(id) };
+            return std::pair{ id, viewport_subsystem.GetViewportCamera(id) };
         })
         | std::views::filter([](const auto& pair) { return pair.second.HasValue(); })
         | std::views::transform([](auto&& pair)

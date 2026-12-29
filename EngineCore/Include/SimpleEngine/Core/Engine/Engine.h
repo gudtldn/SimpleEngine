@@ -43,6 +43,9 @@ public:
 
     void SetFrameClock(const FrameClock* in_frame_clock) { frame_clock = in_frame_clock; }
 
+    /** 프레임 시계를 반환합니다. 설정되지 않았으면 nullptr입니다. */
+    [[nodiscard]] const FrameClock* GetFrameClock() const { return frame_clock; }
+
     void SetApplicationEvents(ApplicationEvents* in_events) { application_events = in_events; }
 
     /** 앱 이벤트를 반환합니다. */

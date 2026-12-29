@@ -3,13 +3,11 @@
 
 #include "SimpleEditor/Core/EditorContextSubsystem.h"
 
-#include "SimpleEngine/Core/Logging/Logging.h"
 #include "SimpleEngine/ECS/EntitySubsystem.h"
 #include "SimpleEngine/ECS/Query.h"
 #include "SimpleEngine/ECS/Components/ChildrenComponent.h"
 #include "SimpleEngine/ECS/Components/NameComponent.h"
 #include "SimpleEngine/ECS/Components/ParentComponent.h"
-#include "SimpleEngine/Utility/SubsystemUtils.h"
 
 #include "imgui.h"
 
@@ -18,6 +16,12 @@
 
 namespace se::editor
 {
+OutlinerPanel::OutlinerPanel(EntitySubsystem& in_entity_subsystem, EditorContextSubsystem& in_editor_context)
+    : entity_subsystem(in_entity_subsystem)
+    , editor_context(in_editor_context)
+{
+}
+
 const char* OutlinerPanel::GetName() const
 {
     return "Outliner";
@@ -25,15 +29,8 @@ const char* OutlinerPanel::GetName() const
 
 void OutlinerPanel::DrawContent()
 {
-    const auto [entity_subsystem, editor_context] = GetSubsystems<EntitySubsystem, EditorContextSubsystem>();
-    if (!(entity_subsystem && editor_context))
-    {
-        ConsoleLogOnce(ELogLevel::Error, "EditorContextSubsystem or EntitySubsystem is not initialized!");
-        return;
-    }
-
-    World& world = entity_subsystem->GetMainWorld().GetWorld();
-    EditorSelection& selection = editor_context->GetSelection();
+    World& world = entity_subsystem.GetMainWorld().GetWorld();
+    EditorSelection& selection = editor_context.GetSelection();
 
     Entity entity_to_delete;
 
@@ -68,7 +65,7 @@ void OutlinerPanel::DrawContent()
             renaming_entity = Entity{};
         }
 
-        editor_context->DeleteEntity(entity_to_delete);
+        editor_context.DeleteEntity(entity_to_delete);
     }
 }
 

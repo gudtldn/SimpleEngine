@@ -7,11 +7,16 @@
 #include "SimpleEngine/ECS/Entity.h"
 
 
+namespace se { class EntitySubsystem; }
+namespace se::editor { class EditorContextSubsystem; }
+
 namespace se::editor
 {
 class DetailPanel : public IEditorPanel
 {
 public:
+    DetailPanel(EntitySubsystem& in_entity_subsystem, const EditorContextSubsystem& in_editor_context);
+
     [[nodiscard]] virtual const char* GetName() const override;
 
 protected:
@@ -24,6 +29,9 @@ private:
         Rotator euler = Rotator::ZeroRotator();
         bool is_editing = false;
     };
+
+    EntitySubsystem& entity_subsystem;
+    const EditorContextSubsystem& editor_context;
 
     /** 선택 유효성 체크를 위한 마지막으로 선택된 Entity */
     Entity last_selected_entity;

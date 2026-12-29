@@ -9,7 +9,6 @@
 #include "SimpleEngine/ECS/ECSRegistry.h"
 #include "SimpleEngine/ECS/EntitySubsystem.h"
 #include "SimpleEngine/ECS/Components/TransformComponent.h"
-#include "SimpleEngine/Utility/SubsystemUtils.h"
 
 #include "imgui.h"
 
@@ -20,6 +19,12 @@ namespace se::editor
 {
 using namespace se::math;
 
+DetailPanel::DetailPanel(EntitySubsystem& in_entity_subsystem, const EditorContextSubsystem& in_editor_context)
+    : entity_subsystem(in_entity_subsystem)
+    , editor_context(in_editor_context)
+{
+}
+
 const char* DetailPanel::GetName() const
 {
     return "Detail";
@@ -27,13 +32,7 @@ const char* DetailPanel::GetName() const
 
 void DetailPanel::DrawContent()
 {
-    const auto [entity_subsystem, editor_context] = GetSubsystems<EntitySubsystem, EditorContextSubsystem>();
-    if (!(entity_subsystem && editor_context))
-    {
-        return;
-    }
-
-    const EditorSelection& selection = editor_context->GetSelection();
+    const EditorSelection& selection = editor_context.GetSelection();
     const HashSet<Entity>& selected_entities = selection.GetSelectedEntities();
 
     ImGui::Text("Selected Entities Count: %llu", selected_entities.Len());
@@ -49,7 +48,7 @@ void DetailPanel::DrawContent()
     }
 
     const Entity entity = selection.GetPrimarySelectedEntity().Value();
-    World& world = entity_subsystem->GetMainWorld().GetWorld();
+    World& world = entity_subsystem.GetMainWorld().GetWorld();
 
     // 선택된 Entity가 바뀌면 Rotation 캐시 초기화
     if (last_selected_entity != entity)
