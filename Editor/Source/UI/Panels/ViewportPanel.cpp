@@ -4,15 +4,18 @@
 #include "SimpleEditor/UI/EditorViewportSubsystem.h"
 #include "SimpleEditor/UI/ImGuiHBox.h"
 
-#include "SimpleEngine/Utility/SubsystemUtils.h"
-
 #include "imgui.h"
 
 
 namespace se::editor
 {
-ViewportPanel::ViewportPanel(const StringName& in_viewport_id, bool default_visibility)
-    : viewport_id(in_viewport_id)
+ViewportPanel::ViewportPanel(
+    EditorViewportSubsystem& in_viewport_subsystem,
+    const StringName& in_viewport_id,
+    bool default_visibility
+)
+    : viewport_subsystem(in_viewport_subsystem)
+    , viewport_id(in_viewport_id)
 {
     is_visible = default_visibility;
 }
@@ -35,46 +38,37 @@ void ViewportPanel::Draw()
 
     is_focused = ImGui::IsWindowFocused();
     is_hovered = ImGui::IsWindowHovered();
+
+    viewport_subsystem.UpdateViewportFocus(viewport_id, ImGui::IsWindowFocused(), ImGui::IsWindowHovered());
+
+    const ImVec2 content_min = ImGui::GetCursorScreenPos();
+    const ImVec2 viewport_size = ImGui::GetContentRegionAvail();
+    const u32 width = static_cast<u32>(viewport_size.x);
+    const u32 height = static_cast<u32>(viewport_size.y);
+
+    viewport_subsystem.UpdateViewportSize(viewport_id, width, height);
+
+    // 뷰포트 로컬 커서 좌표 계산 및 전달
+    const ImVec2 mouse_screen = ImGui::GetMousePos();
+    viewport_subsystem.SetViewportCursorPosition(viewport_id, {
+        mouse_screen.x - content_min.x,
+        mouse_screen.y - content_min.y,
+    });
+
+    if (void* texture_to_draw = viewport_subsystem.GetViewportTextureID(viewport_id))
     {
-        if (EditorViewportSubsystem* viewport_sys = GetSubsystem<EditorViewportSubsystem>())
-        {
-            viewport_sys->UpdateViewportFocus(viewport_id, ImGui::IsWindowFocused(), ImGui::IsWindowHovered());
-
-            const ImVec2 content_min = ImGui::GetCursorScreenPos();
-            const ImVec2 viewport_size = ImGui::GetContentRegionAvail();
-            const u32 width = static_cast<u32>(viewport_size.x);
-            const u32 height = static_cast<u32>(viewport_size.y);
-
-            viewport_sys->UpdateViewportSize(viewport_id, width, height);
-
-            // 뷰포트 로컬 커서 좌표 계산 및 전달
-            const ImVec2 mouse_screen = ImGui::GetMousePos();
-            viewport_sys->SetViewportCursorPosition(viewport_id, {
-                mouse_screen.x - content_min.x,
-                mouse_screen.y - content_min.y,
-            });
-
-            if (void* texture_to_draw = viewport_sys->GetViewportTextureID(viewport_id))
-            {
-                ImGui::Image(texture_to_draw, viewport_size);
-            }
-
-            // 뷰포트 이미지 위에 오버레이 툴바를 렌더링
-            DrawToolbar(content_min, viewport_size);
-        }
+        ImGui::Image(texture_to_draw, viewport_size);
     }
+
+    // 뷰포트 이미지 위에 오버레이 툴바를 렌더링
+    DrawToolbar(content_min, viewport_size);
+
     ImGui::End();
     ImGui::PopStyleVar();
 }
 
 void ViewportPanel::DrawToolbar(const ImVec2& content_min, const ImVec2& content_size)
 {
-    EditorViewportSubsystem* viewport_sys = GetSubsystem<EditorViewportSubsystem>();
-    if (!viewport_sys)
-    {
-        return;
-    }
-
     constexpr f32 TOOLBAR_HEIGHT = 28.0f;
 
     // 뷰포트가 너무 작으면 툴바 그리기 생략
@@ -109,7 +103,7 @@ void ViewportPanel::DrawToolbar(const ImVec2& content_min, const ImVec2& content
         };
 
         // === 왼쪽: 기즈모 모드 버튼 ===
-        const EGizmoMode cur_gizmo = viewport_sys->GetViewportGizmoMode(viewport_id);
+        const EGizmoMode cur_gizmo = viewport_subsystem.GetViewportGizmoMode(viewport_id);
         const f32 sq = hbox.ButtonHeight();
 
         bool gizmo_t = false, gizmo_r = false, gizmo_s = false; // NOLINT(*-isolate-declaration)
@@ -118,16 +112,16 @@ void ViewportPanel::DrawToolbar(const ImVec2& content_min, const ImVec2& content
             .ToggleButton("R", cur_gizmo == EGizmoMode::Rotate, &gizmo_r, sq, "Rotate")
             .ToggleButton("S", cur_gizmo == EGizmoMode::Scale, &gizmo_s, sq, "Scale");
 
-        if (gizmo_t) { viewport_sys->SetViewportGizmoMode(viewport_id, EGizmoMode::Translate); }
-        if (gizmo_r) { viewport_sys->SetViewportGizmoMode(viewport_id, EGizmoMode::Rotate); }
-        if (gizmo_s) { viewport_sys->SetViewportGizmoMode(viewport_id, EGizmoMode::Scale); }
+        if (gizmo_t) { viewport_subsystem.SetViewportGizmoMode(viewport_id, EGizmoMode::Translate); }
+        if (gizmo_r) { viewport_subsystem.SetViewportGizmoMode(viewport_id, EGizmoMode::Rotate); }
+        if (gizmo_s) { viewport_subsystem.SetViewportGizmoMode(viewport_id, EGizmoMode::Scale); }
 
         // 좌표계 토글 (Scale 모드는 항상 Local)
         hbox.Separator();
         const bool force_local = cur_gizmo == EGizmoMode::Scale;
         const ECoordinateSpace current_coord = force_local
             ? ECoordinateSpace::Local
-            : viewport_sys->GetViewportCoordinateSpace(viewport_id);
+            : viewport_subsystem.GetViewportCoordinateSpace(viewport_id);
         bool coord_clicked = false;
 
         if (force_local) { ImGui::BeginDisabled(); }
@@ -139,13 +133,13 @@ void ViewportPanel::DrawToolbar(const ImVec2& content_min, const ImVec2& content
             const ECoordinateSpace next = (current_coord == ECoordinateSpace::World)
                 ? ECoordinateSpace::Local
                 : ECoordinateSpace::World;
-            viewport_sys->SetViewportCoordinateSpace(viewport_id, next);
+            viewport_subsystem.SetViewportCoordinateSpace(viewport_id, next);
         }
 
         // === 오른쪽: 뷰 모드 | 카메라 속도 | 렌더링 모드 | Show ===
-        if (const Optional<EditorCameraState&> camera = viewport_sys->GetViewportCamera(viewport_id))
+        if (const Optional<EditorCameraState&> camera = viewport_subsystem.GetViewportCamera(viewport_id))
         {
-            const EViewMode cur_view = viewport_sys->GetViewportViewMode(viewport_id);
+            const EViewMode cur_view = viewport_subsystem.GetViewportViewMode(viewport_id);
             auto view_mode_label_fn = [](EViewMode mode) -> const char*
             {
                 switch (mode)
@@ -182,7 +176,7 @@ void ViewportPanel::DrawToolbar(const ImVec2& content_min, const ImVec2& content
                     {
                         if (ImGui::Selectable(label, cur_view == mode))
                         {
-                            viewport_sys->SetViewportViewMode(viewport_id, mode);
+                            viewport_subsystem.SetViewportViewMode(viewport_id, mode);
                         }
                     };
 
@@ -205,7 +199,7 @@ void ViewportPanel::DrawToolbar(const ImVec2& content_min, const ImVec2& content
                 })
                 .Separator();
 
-            if (viewport_sys->GetViewportViewMode(viewport_id) == EViewMode::Perspective)
+            if (viewport_subsystem.GetViewportViewMode(viewport_id) == EViewMode::Perspective)
             {
                 hbox
                     .Label("Cam")
@@ -228,7 +222,7 @@ void ViewportPanel::DrawToolbar(const ImVec2& content_min, const ImVec2& content
                         if (ImGui::Selectable(label, rendering_mode == mode))
                         {
                             rendering_mode = mode;
-                            viewport_sys->SetViewportRenderingMode(viewport_id, rendering_mode);
+                            viewport_subsystem.SetViewportRenderingMode(viewport_id, rendering_mode);
                         }
                     };
 
@@ -247,7 +241,7 @@ void ViewportPanel::DrawToolbar(const ImVec2& content_min, const ImVec2& content
                         if (ImGui::Checkbox(label, &checked))
                         {
                             show_flags.Toggle(flag);
-                            viewport_sys->SetViewportShowFlags(viewport_id, show_flags);
+                            viewport_subsystem.SetViewportShowFlags(viewport_id, show_flags);
                         }
                     };
 

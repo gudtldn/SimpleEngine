@@ -3,6 +3,8 @@
 #include "SimpleEditor/UI/IEditorPanel.h"
 
 
+namespace se { class EntitySubsystem; }
+
 namespace se::editor
 {
 /**
@@ -11,9 +13,14 @@ namespace se::editor
 class WorldResourcePanel : public IEditorPanel
 {
 public:
+    explicit WorldResourcePanel(EntitySubsystem& in_entity_subsystem);
+
     [[nodiscard]] virtual const char* GetName() const override;
 
 protected:
     virtual void DrawContent() override;
+
+private:
+    EntitySubsystem& entity_subsystem;
 };
 } // namespace se::editor

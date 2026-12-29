@@ -2,7 +2,6 @@
 
 #include "Core/Logging/Backend/EditorConsoleBackend.h"
 #include "SimpleEngine/Core/Config/Config.h"
-#include "SimpleEngine/Core/Engine/Engine.h"
 #include "SimpleEngine/Core/Container/StringView.h"
 #include "SimpleEngine/Core/Logging/LogBackendManager.h"
 #include "SimpleEngine/Core/Logging/Logging.h"
@@ -46,7 +45,8 @@ namespace
 
 namespace se::editor
 {
-EditorConsolePanel::EditorConsolePanel()
+EditorConsolePanel::EditorConsolePanel(Config& in_config)
+    : config(in_config)
 {
     LoadSettings();
 }
@@ -211,7 +211,7 @@ void EditorConsolePanel::DrawContent()
 
 void EditorConsolePanel::LoadSettings()
 {
-    settings = Engine::GetConfig().Get<ConsoleSettings>();
+    settings = config.Get<ConsoleSettings>();
 
     // Backend에 max_log_lines 반영
     if (EditorConsoleBackend* backend = LogBackendManager::Get().GetBackend<EditorConsoleBackend>())
@@ -222,7 +222,7 @@ void EditorConsolePanel::LoadSettings()
 
 void EditorConsolePanel::SaveSettings()
 {
-    std::ignore = Engine::GetConfig().Save(settings);
+    std::ignore = config.Save(settings);
 }
 
 void EditorConsolePanel::RefreshFilterList(const Deque<se::LogEntry>& logs)

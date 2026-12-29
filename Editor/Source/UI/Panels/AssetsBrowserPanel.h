@@ -6,16 +6,27 @@
 #include "SimpleEngine/Core/Types/Path.h"
 
 
+// forward declaration
+namespace se
+{
+class AssetSubsystem;
+class EntitySubsystem;
+} // namespace se
+
 namespace se::editor
 {
-// forward declaration
 class EditorAssetSubsystem;
 class EditorSelection;
 
 class AssetsBrowserPanel : public IEditorPanel
 {
 public:
-    AssetsBrowserPanel();
+    AssetsBrowserPanel(
+        const AssetSubsystem& in_asset_subsystem,
+        EntitySubsystem& in_entity_subsystem,
+        EditorSelection& in_editor_selection,
+        EditorAssetSubsystem& in_editor_asset_subsystem
+    );
 
 public:
     [[nodiscard]] virtual const char* GetName() const override;
@@ -46,6 +57,8 @@ private:
     bool DrawProcessorStack();
 
 private:
+    const AssetSubsystem& asset_subsystem;
+    EntitySubsystem& entity_subsystem;
     EditorSelection& editor_selection;
     EditorAssetSubsystem& editor_asset_subsystem;
 

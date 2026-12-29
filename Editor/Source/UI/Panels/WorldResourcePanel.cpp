@@ -6,13 +6,17 @@
 #include "SimpleEngine/Core/Reflection/TypeRegistry.h"
 #include "SimpleEngine/ECS/ECSRegistry.h"
 #include "SimpleEngine/ECS/EntitySubsystem.h"
-#include "SimpleEngine/Utility/SubsystemUtils.h"
 
 #include "imgui.h"
 
 
 namespace se::editor
 {
+WorldResourcePanel::WorldResourcePanel(EntitySubsystem& in_entity_subsystem)
+    : entity_subsystem(in_entity_subsystem)
+{
+}
+
 const char* WorldResourcePanel::GetName() const
 {
     return "World Resource";
@@ -20,13 +24,7 @@ const char* WorldResourcePanel::GetName() const
 
 void WorldResourcePanel::DrawContent()
 {
-    EntitySubsystem* entity_subsystem = GetSubsystem<EntitySubsystem>();
-    if (!entity_subsystem)
-    {
-        return;
-    }
-
-    for (auto& [world_name, ctx] : entity_subsystem->GetWorlds())
+    for (auto& [world_name, ctx] : entity_subsystem.GetWorlds())
     {
         ImGui::PushID(world_name.CStr());
         SE_SCOPE_DEFER{ ImGui::PopID(); };

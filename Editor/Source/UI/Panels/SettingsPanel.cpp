@@ -3,7 +3,6 @@
 
 #include "SimpleEngine/App/Legacy/Application.h"
 #include "SimpleEngine/Core/Config/Config.h"
-#include "SimpleEngine/Core/Engine/Engine.h"
 #include "SimpleEngine/Core/Logging/Logging.h"
 #include "SimpleEngine/Core/Reflection/TypeRegistry.h"
 
@@ -12,7 +11,8 @@
 
 namespace se::editor
 {
-SettingsPanel::SettingsPanel()
+SettingsPanel::SettingsPanel(Config& in_config)
+    : config(in_config)
 {
     is_visible = false;  // 기본적으로 숨김 상태로 시작
 }
@@ -140,7 +140,6 @@ void SettingsPanel::DrawContent()
 void SettingsPanel::LoadSettings()
 {
     // 모든 레이어를 병합한 값을 읽습니다.
-    Config& config = Engine::GetConfig();
     window_settings = config.Get<WindowSettings>();
     performance_settings = config.Get<PerformanceSettings>();
     graphics_settings = config.Get<GraphicsSettings>();
@@ -153,7 +152,6 @@ void SettingsPanel::LoadSettings()
 void SettingsPanel::SaveSettings()
 {
     // 유저 레이어에 기본값과 다른 값만 저장합니다.
-    Config& config = Engine::GetConfig();
     bool saved = true;
     saved &= config.Save(window_settings);
     saved &= config.Save(performance_settings);

@@ -6,14 +6,25 @@
 #include "SimpleEngine/ECS/Entity.h"
 
 
-namespace se { class World; }
-namespace se::editor { class EditorSelection; }
+namespace se
+{
+class EntitySubsystem;
+class World;
+} // namespace se
+
+namespace se::editor
+{
+class EditorContextSubsystem;
+class EditorSelection;
+} // namespace se::editor
 
 namespace se::editor
 {
 class OutlinerPanel : public IEditorPanel
 {
 public:
+    OutlinerPanel(EntitySubsystem& in_entity_subsystem, EditorContextSubsystem& in_editor_context);
+
     [[nodiscard]] virtual const char* GetName() const override;
 
 protected:
@@ -22,6 +33,9 @@ protected:
 private:
     /** Entity를 트리 노드로 재귀적으로 그립니다. */
     void DrawEntityNode(World& world, EditorSelection& selection, Entity entity, Entity& entity_to_delete);
+
+    EntitySubsystem& entity_subsystem;
+    EditorContextSubsystem& editor_context;
 
     /** 이름을 바꾸려는 Entity */
     Entity renaming_entity;

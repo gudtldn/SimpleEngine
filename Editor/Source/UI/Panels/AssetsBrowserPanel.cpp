@@ -24,7 +24,6 @@
 #include "SimpleEngine/ECS/Components/ParentComponent.h"
 #include "SimpleEngine/ECS/Components/StaticMeshComponent.h"
 #include "SimpleEngine/ECS/Components/TransformComponent.h"
-#include "SimpleEngine/Utility/SubsystemUtils.h"
 
 #include "imgui.h"
 
@@ -52,9 +51,16 @@ struct AssetItem
 
 namespace se::editor
 {
-AssetsBrowserPanel::AssetsBrowserPanel()
-    : editor_selection(GetSubsystemChecked<EditorContextSubsystem>().GetSelection())
-    , editor_asset_subsystem(GetSubsystemChecked<EditorAssetSubsystem>())
+AssetsBrowserPanel::AssetsBrowserPanel(
+    const AssetSubsystem& in_asset_subsystem,
+    EntitySubsystem& in_entity_subsystem,
+    EditorSelection& in_editor_selection,
+    EditorAssetSubsystem& in_editor_asset_subsystem
+)
+    : asset_subsystem(in_asset_subsystem)
+    , entity_subsystem(in_entity_subsystem)
+    , editor_selection(in_editor_selection)
+    , editor_asset_subsystem(in_editor_asset_subsystem)
 {
 }
 
@@ -407,16 +413,10 @@ void AssetsBrowserPanel::SpawnMeshEntitiesFromFile(const Path& file_path)
         return;
     }
 
-    const auto [asset_subsystem, entity_subsystem] = GetSubsystems<const AssetSubsystem, EntitySubsystem>();
-    if (!asset_subsystem || !entity_subsystem)
-    {
-        return;
-    }
-
-    World& world = entity_subsystem->GetMainWorld().GetWorld();
+    World& world = entity_subsystem.GetMainWorld().GetWorld();
 
     // 파일에 등록된 에셋 중 StaticMesh 타입만 수집
-    const AssetRegistry& registry = asset_subsystem->GetRegistry();
+    const AssetRegistry& registry = asset_subsystem.GetRegistry();
     const Array<AssetId> all_ids = registry.GetAssetsInFile(*vpath);
 
     auto get_asset_name = [&](const AssetId& id) -> String
@@ -544,12 +544,9 @@ void AssetsBrowserPanel::DrawImportSettingsModal()
     {
         if (asset_meta::Save(modal_asset_path, *modal_content))
         {
-            if (EditorAssetSubsystem* asset_sub = GetSubsystem<EditorAssetSubsystem>())
+            if (const auto vpath = VFS::Unresolve(modal_asset_path))
             {
-                if (const auto vpath = VFS::Unresolve(modal_asset_path))
-                {
-                    asset_sub->CookAsset(*vpath);
-                }
+                editor_asset_subsystem.CookAsset(*vpath);
             }
         }
         else

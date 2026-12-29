@@ -11,6 +11,7 @@
 
 namespace se
 {
+class Config;
 struct LogEntry;
 }
 
@@ -22,7 +23,7 @@ namespace se::editor
 class EditorConsolePanel : public IEditorPanel
 {
 public:
-    EditorConsolePanel();
+    explicit EditorConsolePanel(Config& in_config);
 
     [[nodiscard]] virtual const char* GetName() const override;
 
@@ -35,6 +36,7 @@ private:
     void RefreshFilterList(const Deque<LogEntry>& logs);
 
 private:
+    Config& config;
     ConsoleSettings settings;
 
     // --- Filters ---

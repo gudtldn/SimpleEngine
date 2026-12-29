@@ -9,6 +9,8 @@
 #include "SimpleEngine/Core/Reflection/TypeId.h"
 
 
+namespace se { class Config; }
+
 namespace se::editor
 {
 /**
@@ -30,7 +32,7 @@ class SettingsPanel : public IEditorPanel
     };
 
 public:
-    SettingsPanel();
+    explicit SettingsPanel(Config& in_config);
 
 public:
     [[nodiscard]] virtual const char* GetName() const override;
@@ -50,6 +52,8 @@ private:
     [[nodiscard]] static bool DrawSettings(const char* label, TypeId type_id, void* settings_ptr);
 
 private:
+    Config& config;
+
     ECategory current_category = ECategory::Window;
     bool needs_save = false;
     bool needs_reload = true;
