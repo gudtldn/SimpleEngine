@@ -11,7 +11,6 @@
 #include "SimpleEngine/ECS/Components/ParentComponent.h"
 #include "SimpleEngine/ECS/Components/TransformComponent.h"
 #include "SimpleEngine/ECS/EntitySubsystem.h"
-#include "SimpleEngine/Utility/SubsystemUtils.h"
 
 #include <ranges>
 #include <utility>
@@ -19,9 +18,17 @@
 
 namespace se::editor
 {
-bool ViewportGizmo::Initialize(RenderDevice& in_render_device)
+bool ViewportGizmo::Initialize(
+    RenderDevice& in_render_device,
+    const InputSubsystem& in_input_subsystem,
+    EntitySubsystem& in_entity_subsystem,
+    const EditorContextSubsystem& in_editor_context
+)
 {
     render_device = &in_render_device;
+    input_subsystem = &in_input_subsystem;
+    entity_subsystem = &in_entity_subsystem;
+    editor_context = &in_editor_context;
 
     // 1x1 R32_UINT pick 텍스쳐
     constexpr SDL_GPUTextureCreateInfo TEX_INFO = {
@@ -66,6 +73,9 @@ void ViewportGizmo::Release()
     }
     draw_lists.Clear();
     render_device = nullptr;
+    input_subsystem = nullptr;
+    entity_subsystem = nullptr;
+    editor_context = nullptr;
 }
 
 void ViewportGizmo::DrawGizmos(const EditorViewportSubsystem& viewport_subsystem)
@@ -74,14 +84,6 @@ void ViewportGizmo::DrawGizmos(const EditorViewportSubsystem& viewport_subsystem
     for (const auto& list : draw_lists | std::views::values)
     {
         list->Clear();
-    }
-
-    const auto [editor_context, entity_subsystem] =
-        se::GetSubsystems<const EditorContextSubsystem, const EntitySubsystem>();
-
-    if (!editor_context || !entity_subsystem)
-    {
-        return;
     }
 
     const auto selected_entity_opt = editor_context->GetSelection().GetPrimarySelectedEntity();
@@ -209,14 +211,6 @@ void ViewportGizmo::Update(EditorViewportSubsystem& viewport_subsystem)
 
 void ViewportGizmo::HandleInteraction(EditorViewportSubsystem& viewport_subsystem)
 {
-    const auto [editor_context, entity_subsystem, input_subsystem] =
-        se::GetSubsystems<EditorContextSubsystem, EntitySubsystem, const InputSubsystem>();
-
-    if (!editor_context || !entity_subsystem || !input_subsystem)
-    {
-        return;
-    }
-
     // 카메라 조작 중에는 기즈모 드래그 차단
     if (viewport_subsystem.IsAnyCameraActive())
     {

@@ -3,19 +3,26 @@
 #include "imgui_internal.h"
 
 #include "SimpleEngine/Core/Input/InputSubsystem.h"
-#include "SimpleEngine/Utility/SubsystemUtils.h"
 
+
+namespace
+{
+se::InputSubsystem* input_subsystem = nullptr;
+} // namespace
 
 namespace ImGui
 {
+void SetDragInputSubsystem(se::InputSubsystem* in_input_subsystem)
+{
+    input_subsystem = in_input_subsystem;
+}
+
 bool DragScalarNInfinity(
     const char* label, ImGuiDataType data_type, void* p_data, int components,
     f32 v_speed, const void* p_min, const void* p_max, const char* format,
     ImGuiSliderFlags flags
 )
 {
-    se::InputSubsystem* input_subsystem = se::GetSubsystem<se::InputSubsystem>();
-
     static ImGuiID dragging_id = 0;
     static se::Vector2f start_mouse_pos = se::Vector2f::Zero();
 

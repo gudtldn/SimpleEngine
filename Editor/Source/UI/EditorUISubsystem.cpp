@@ -12,6 +12,8 @@
 #include "Panels/WorldResourcePanel.h"
 
 #include "Asset/EditorAssetSubsystem.h"
+#include "UI/ImGui/ImGuiWrapper.h"
+
 #include "SimpleEditor/Core/EditorContextSubsystem.h"
 #include "SimpleEditor/UI/EditorUISettings.h"
 #include "SimpleEditor/UI/EditorViewportSubsystem.h"
@@ -136,6 +138,8 @@ bool EditorUISubsystem::Initialize()
     EditorAssetSubsystem& editor_asset_subsystem = GetSubsystemChecked<EditorAssetSubsystem>();
     EditorViewportSubsystem& viewport_subsystem = GetSubsystemChecked<EditorViewportSubsystem>();
 
+    ImGui::SetDragInputSubsystem(&input_subsystem);
+
     // 일단 명시적으로 Register 코드 작성
     RegisterPanel<AssetsBrowserPanel>(
         "AssetsBrowserPanel",
@@ -160,6 +164,7 @@ bool EditorUISubsystem::Initialize()
 void EditorUISubsystem::Release()
 {
     panels.Clear();
+    ImGui::SetDragInputSubsystem(nullptr);
 
     // SDL 이벤트 구독 해제
     sdl_event_handle.Reset();

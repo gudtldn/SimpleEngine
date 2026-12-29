@@ -8,13 +8,17 @@
 #include "SimpleEngine/Asset/Types/MaterialInstance.h"
 #include "SimpleEngine/Core/Logging/Logging.h"
 #include "SimpleEngine/Core/Reflection/Rtti.h"
-#include "SimpleEngine/Utility/SubsystemUtils.h"
 
 #include "tracy/Tracy.hpp"
 
 
 namespace se::editor
 {
+MaterialInstanceFactory::MaterialInstanceFactory(const AssetSubsystem& in_asset_subsystem)
+    : asset_subsystem(in_asset_subsystem)
+{
+}
+
 TypeId MaterialInstanceFactory::GetAssetType() const
 {
     return TypeId::Of<MaterialInstance>();
@@ -36,14 +40,7 @@ std::shared_ptr<AssetBase> MaterialInstanceFactory::CreateAsset(
     const PipelineMaterialInstanceNode* mat_node = CastChecked<const PipelineMaterialInstanceNode>(node);
 
     // DefaultLit 머티리얼 로드 (빌트인이므로 항상 메모리에 상주)
-    const AssetSubsystem* asset_sub = GetSubsystem<AssetSubsystem>();
-    if (!asset_sub)
-    {
-        ConsoleLog(ELogLevel::Error, "MaterialInstanceFactory: AssetSubsystem not available.");
-        return nullptr;
-    }
-
-    const AssetHandle<Material> parent_handle = asset_sub->Find<Material>(builtin_assets::DefaultLit);
+    const AssetHandle<Material> parent_handle = asset_subsystem.Find<Material>(builtin_assets::DefaultLit);
     if (!parent_handle.IsValid())
     {
         ConsoleLog(ELogLevel::Error, "MaterialInstanceFactory: DefaultLit material not found.");

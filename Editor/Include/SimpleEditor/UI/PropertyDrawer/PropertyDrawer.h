@@ -4,9 +4,12 @@
 
 #include "SimpleEngine/Asset/AssetId.h"
 #include "SimpleEngine/Core/Container/HashMap.h"
+#include "SimpleEngine/Core/Functional/Function.h"
 #include "SimpleEngine/Core/Reflection/TypeId.h"
 #include "SimpleEngine/Core/Reflection/TypeInfo.h"
 #include "SimpleEngine/Core/Reflection/TypeShape.h"
+
+#include <utility>
 
 
 namespace se::editor
@@ -25,7 +28,7 @@ using PropertyDrawFunc = bool(*)(const char* label, void* value, const Annotatio
  * @param dropped_path 드롭된 파일 경로 (null-terminated)
  * @return 변환된 AssetId (유효하지 않으면 AssetId::Invalid)
  */
-using AssetDropResolverFunc = AssetId(*)(const char* dropped_path);
+using AssetDropResolverFunc = Function<AssetId(const char* dropped_path)>;
 
 /**
  * TypeId별 PropertyDrawer 저장소
@@ -89,16 +92,16 @@ public:
      * Asset Drag&Drop 시 경로 -> AssetId 변환 콜백을 설정합니다.
      * AssetSubsystem 등 외부 시스템에서 초기화 시 등록합니다.
      */
-    void SetAssetDropResolver(AssetDropResolverFunc resolver) { asset_drop_resolver = resolver; }
+    void SetAssetDropResolver(AssetDropResolverFunc resolver) { asset_drop_resolver = std::move(resolver); }
 
     /** 현재 등록된 Asset Drop Resolver를 반환합니다. */
-    [[nodiscard]] AssetDropResolverFunc GetAssetDropResolver() const { return asset_drop_resolver; }
+    [[nodiscard]] const AssetDropResolverFunc& GetAssetDropResolver() const { return asset_drop_resolver; }
 
 private:
     void RegisterBuiltinDrawers();
 
 private:
     HashMap<TypeId, PropertyDrawFunc> drawers;
-    AssetDropResolverFunc asset_drop_resolver = nullptr;
+    AssetDropResolverFunc asset_drop_resolver;
 };
 } // namespace se::editor
