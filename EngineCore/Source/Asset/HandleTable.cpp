@@ -1,5 +1,5 @@
 #include "SimpleEngine/Asset/HandleTable.h"
-#include "SimpleEngine/Core/Engine/Engine.h"
+#include "SimpleEngine/Core/Time/FrameClock.h"
 #include "SimpleEngine/Utility/Debug.h"
 
 #include <ranges>
@@ -8,7 +8,8 @@
 
 namespace se
 {
-HandleTable::HandleTable()
+HandleTable::HandleTable(const FrameClock& in_frame_clock)
+    : frame_clock(in_frame_clock)
 {
     // TODO: 나중에 ChunkedArray 같은 컨테이너로 개선
     // 멀티스레드 환경에서 Reallocation시 Dangling Ref 위험이 있기에 임시로 Reserve로 메모리 예약
@@ -125,7 +126,7 @@ void HandleTable::MarkForEviction(u32 index)
     SE_ASSERT(entry.ref_count.load(std::memory_order_relaxed) == 0, "HandleTable::MarkForEviction - ref_count is not 0");
 
     // LRU 판단을 위해 "마지막으로 사용된 프레임"을 기록
-    entry.last_access_frame.store(Engine::GetFrameCount(), std::memory_order_relaxed);
+    entry.last_access_frame.store(frame_clock.GetFrameIndex(), std::memory_order_relaxed);
 }
 
 void HandleTable::EvictSlot(u32 index, Array<AssetPayload>& out_deferred)

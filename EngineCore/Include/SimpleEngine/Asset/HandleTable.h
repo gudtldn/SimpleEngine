@@ -15,6 +15,9 @@
 
 namespace se
 {
+// forward declaration
+class FrameClock;
+
 /**
  * HandleTable에서 반환하는 핸들 데이터 (ECS의 Entity({id, generation})와 동일한 패턴)
  */
@@ -47,7 +50,7 @@ class SE_CORE_API HandleTable
 public:
     static constexpr u32 DEFAULT_SLOT_CAPACITY = 16384;
 
-    HandleTable();
+    explicit HandleTable(const FrameClock& in_frame_clock);
     ~HandleTable();
 
     // 복사 & 이동 금지
@@ -142,6 +145,8 @@ private:
     static void DestroyAssetData(SlotEntry& entry);
 
 private:
+    const FrameClock& frame_clock;
+
     mutable TracySharedLockable(std::shared_mutex, pool_mutex);
 
     // 실제 데이터가 저장되는 연속된 메모리 풀

@@ -8,6 +8,7 @@
 #include "SimpleEngine/Asset/Types/AssetBase.h"
 #include "SimpleEngine/Core/Reflection/ReflectMacros.h"
 #include "SimpleEngine/Core/Reflection/Rtti.h"
+#include "SimpleEngine/Core/Time/FrameClock.h"
 #include "SimpleEngine/Core/Types/Guid.h"
 #include "SimpleEngine/Core/Types/VPath.h"
 
@@ -131,7 +132,8 @@ TEST_F(AssetPathTest, Hash)
 class AssetPoolTest : public ::testing::Test
 {
 protected:
-    AssetPool pool;
+    FrameClock frame_clock;
+    AssetPool pool{ frame_clock };
 };
 
 TEST_F(AssetPoolTest, FindOrCreate_NewSlot)
@@ -233,7 +235,8 @@ TEST_F(AssetPoolTest, CollectGarbage_RemovesUnused)
 class AssetHandleTest : public ::testing::Test
 {
 protected:
-    AssetPool cache;
+    FrameClock frame_clock;
+    AssetPool cache{ frame_clock };
 
     /** HandleTable에 슬롯을 만들고 MockTexture를 로드한 HandleData를 반환합니다. */
     HandleData CreateSlotWithAsset(const AssetId& id)
@@ -496,7 +499,8 @@ protected:
     }
 
 protected:
-    AssetPool cache;
+    FrameClock frame_clock;
+    AssetPool cache{ frame_clock };
     AssetRegistry registry;
 };
 

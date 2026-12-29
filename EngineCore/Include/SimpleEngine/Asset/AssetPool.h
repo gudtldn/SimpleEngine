@@ -12,6 +12,9 @@
 
 namespace se
 {
+// forward declaration
+class FrameClock;
+
 /**
  * 로드된 Asset의 Slot(MemoryBlock)을 관리하는 런타임 저장소
  * SlotEntry의 생명주기(생성 및 제거)를 관리합니다.
@@ -31,7 +34,7 @@ public:
     };
 
 public:
-    AssetPool() = default;
+    explicit AssetPool(const FrameClock& in_frame_clock);
     ~AssetPool();
 
     // 복사 & 이동 금지
@@ -124,6 +127,7 @@ public:
     [[nodiscard]] FORCE_INLINE const HandleTable& GetTable() const { return table; }
 
 private:
+    const FrameClock& frame_clock;
     HandleTable table;
 
     // === Deferred Destruction ===

@@ -1,5 +1,5 @@
 ﻿#include "SimpleEngine/Asset/AssetPool.h"
-#include "SimpleEngine/Core/Engine/Engine.h"
+#include "SimpleEngine/Core/Time/FrameClock.h"
 #include "SimpleEngine/Utility/Debug.h"
 
 #include <utility>
@@ -7,6 +7,12 @@
 
 namespace se
 {
+AssetPool::AssetPool(const FrameClock& in_frame_clock)
+    : frame_clock(in_frame_clock)
+    , table(in_frame_clock)
+{
+}
+
 AssetPool::~AssetPool()
 {
     // 미처리된 지연 파괴 항목들을 모두 해제
@@ -36,7 +42,7 @@ void AssetPool::Remove(const AssetId& id)
         Array<AssetPayload> deferred;
         table.EvictSlot(handle_data->index, deferred);
 
-        const u64 frame = Engine::GetFrameCount();
+        const u64 frame = frame_clock.GetFrameIndex();
         for (AssetPayload& payload : deferred)
         {
             DeferDestroy(std::move(payload), frame);
@@ -49,7 +55,7 @@ u32 AssetPool::CollectGarbage()
     Array<AssetPayload> deferred;
     const u32 count = table.CollectGarbage(deferred);
 
-    const u64 frame = Engine::GetFrameCount();
+    const u64 frame = frame_clock.GetFrameIndex();
     for (AssetPayload& payload : deferred)
     {
         DeferDestroy(std::move(payload), frame);
@@ -221,7 +227,7 @@ u32 AssetPool::UnloadScope(EScopeLayer layer)
         return entry.scope == layer;
     }, deferred);
 
-    const u64 frame = Engine::GetFrameCount();
+    const u64 frame = frame_clock.GetFrameIndex();
     for (AssetPayload& payload : deferred)
     {
         DeferDestroy(std::move(payload), frame);
