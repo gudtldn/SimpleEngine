@@ -31,6 +31,7 @@
 #include "SimpleEngine/Core/Reflection/TypeRegistry.h"
 #include "SimpleEngine/Core/Reflection/ValueOpsRegistry.h"
 #include "SimpleEngine/Core/Subsystem/Legacy/SubsystemRegistration.h"
+#include "SimpleEngine/Graphics/RenderSubsystem.h"
 #include "SimpleEngine/Utility/ScopedTimer.h"
 #include "SimpleEngine/Utility/SHA256.h"
 #include "SimpleEngine/Utility/SubsystemUtils.h"
@@ -87,6 +88,7 @@ JobTask<void> MakeCookTask(EditorAssetSubsystem& self, VPath vpath, std::atomic<
 
 SE_REGISTER_LEGACY_SUBSYSTEM(EditorAssetSubsystem)
     .DependsOn<se::AssetSubsystem>()
+    .DependsOn<se::RenderSubsystem>()
     .DependsOn<se::InputSubsystem>()
     .UpdateDependsOn<se::InputSubsystem>();
 

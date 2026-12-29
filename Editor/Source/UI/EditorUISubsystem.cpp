@@ -10,10 +10,14 @@
 #include "Panels/SettingsPanel.h"
 #include "Panels/ViewportPanel.h"
 #include "Panels/WorldResourcePanel.h"
-#include "SimpleEditor/UI/EditorUISettings.h"
+
+#include "Asset/EditorAssetSubsystem.h"
 #include "SimpleEditor/Core/EditorContextSubsystem.h"
+#include "SimpleEditor/UI/EditorUISettings.h"
+#include "SimpleEditor/UI/EditorViewportSubsystem.h"
 
 #include "SimpleEngine/App/Legacy/Application.h"
+#include "SimpleEngine/Asset/AssetSubsystem.h"
 #include "SimpleEngine/Core/Concurrency/JobSystem.h"
 #include "SimpleEngine/Core/Config/Config.h"
 #include "SimpleEngine/Core/Engine/Engine.h"
@@ -22,6 +26,7 @@
 #include "SimpleEngine/App/ApplicationEvents.h"
 #include "SimpleEngine/Core/HAL/FileDialog.h"
 #include "SimpleEngine/Core/HAL/WindowSubsystem.h"
+#include "SimpleEngine/Core/Input/InputSubsystem.h"
 #include "SimpleEngine/Core/Logging/Logging.h"
 #include "SimpleEngine/Core/Reflection/ReflectMacros.h"
 #include "SimpleEngine/Core/Serialization/JsonArchive.h"
@@ -43,8 +48,13 @@ namespace se::editor
 SE_REGISTER_LEGACY_SUBSYSTEM(EditorUISubsystem)
     .DependsOn<
         WindowSubsystem,
+        AssetSubsystem,
         RenderSubsystem,
-        EditorContextSubsystem
+        InputSubsystem,
+        EntitySubsystem,
+        EditorContextSubsystem,
+        EditorAssetSubsystem,
+        EditorViewportSubsystem
     >()
     .UpdateDependsOn<EntitySubsystem>();
 
