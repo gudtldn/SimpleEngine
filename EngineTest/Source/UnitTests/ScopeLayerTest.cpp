@@ -6,6 +6,7 @@
 #include "SimpleEngine/Asset/Types/AssetBase.h"
 #include "SimpleEngine/Core/Reflection/ReflectMacros.h"
 #include "SimpleEngine/Core/Reflection/Rtti.h"
+#include "SimpleEngine/Core/Time/FrameClock.h"
 #include "SimpleEngine/Core/Types/Guid.h"
 
 using namespace se;
@@ -69,7 +70,8 @@ HandleData SimulateLoad(
 class ScopeLayerTest : public ::testing::Test
 {
 protected:
-    AssetPool pool;
+    FrameClock frame_clock;
+    AssetPool pool{ frame_clock };
 };
 
 TEST_F(ScopeLayerTest, UnloadScope_EvictsMatchingScope)

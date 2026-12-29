@@ -19,6 +19,7 @@
 #include "SimpleEngine/Core/Serialization/SerializePlanRegistry.h"
 #include "SimpleEngine/Core/Serialization/Serializer.h"
 #include "SimpleEngine/Core/Subsystem/Legacy/SubsystemRegistration.h"
+#include "SimpleEngine/Core/Time/FrameClock.h"
 #include "SimpleEngine/Utility/Debug.h"
 
 
@@ -33,8 +34,15 @@ bool AssetSubsystem::Initialize()
 {
     ConsoleLog(ELogLevel::Info, "Initializing Asset subsystem...");
 
+    frame_clock = Engine::Get().GetFrameClock();
+    if (!frame_clock)
+    {
+        ConsoleLog(ELogLevel::Error, "AssetSubsystem: FrameClock is not set");
+        return false;
+    }
+
     // Create AssetPool Instance
-    pool = std::make_unique<AssetPool>();
+    pool = std::make_unique<AssetPool>(*frame_clock);
 
     // Create Asset Registry Instance
     registry = std::make_unique<AssetRegistry>();
@@ -62,6 +70,7 @@ void AssetSubsystem::Release()
     ddc.reset();
     registry.reset();
     pool.reset();
+    frame_clock = nullptr;
 }
 
 void AssetSubsystem::SetDDCMissHandler(DDCMissHandler handler)
@@ -82,14 +91,14 @@ void AssetSubsystem::DeferRelease(AssetPayload payload)
         return;
     }
 
-    pool->DeferDestroy(std::move(payload), Engine::GetFrameCount());
+    pool->DeferDestroy(std::move(payload), frame_clock->GetFrameIndex());
 }
 
 void AssetSubsystem::EndFrame()
 {
     ZoneScopedN("AssetSubsystem::EndFrame");
 
-    const u64 current_frame = Engine::GetFrameCount();
+    const u64 current_frame = frame_clock->GetFrameIndex();
     pool->ProcessPendingDestroy(current_frame);
     pool->EvictIfOverBudget(current_frame);
 }
@@ -401,7 +410,7 @@ void AssetSubsystem::CommitLoadedPayload(HandleData handle_data, AssetPayload pa
     const u64 old_size = current_slot.asset_size_bytes;
     const u64 new_size = payload_size;
     current_slot.asset_size_bytes = new_size;
-    current_slot.last_access_frame.store(Engine::GetFrameCount(), std::memory_order_relaxed);
+    current_slot.last_access_frame.store(frame_clock->GetFrameIndex(), std::memory_order_relaxed);
     current_slot.scope = scope;
 
     if (new_size > old_size)
@@ -558,6 +567,7 @@ HandleTable& AssetSubsystem::GetHandleTable() const
 
 SE_REFLECT_BEGIN(se::AssetSubsystem)
     SE_BASE(se::LegacySubsystemBase)
+    SE_FIELD(frame_clock)
     SE_FIELD(pool)
     SE_FIELD(registry)
     SE_FIELD(ddc)

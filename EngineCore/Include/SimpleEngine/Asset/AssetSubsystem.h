@@ -26,6 +26,7 @@ namespace se
 class AssetPool;
 class AssetRegistry;
 class DerivedDataCache;
+class FrameClock;
 class AssetSubsystem;
 
 // DDC Miss Handler
@@ -148,6 +149,9 @@ private:
     void CommitLoadedPayload(HandleData handle_data, AssetPayload payload, u64 payload_size, EScopeLayer scope);
 
 private:
+    SE_ANNOTATE(frame_clock, Ignore)
+    const FrameClock* frame_clock = nullptr;
+
     SE_ANNOTATE(pool, Ignore)
     std::unique_ptr<AssetPool> pool;
 
