@@ -1,11 +1,9 @@
 #include "Asset/ShaderRecompiler.h"
 
-#include "SimpleEngine/Asset/AssetSubsystem.h"
 #include "SimpleEngine/Core/Input/InputSubsystem.h"
 #include "SimpleEngine/Core/Logging/Logging.h"
 #include "SimpleEngine/Core/Types/VPath.h"
 #include "SimpleEngine/Graphics/RenderSubsystem.h"
-#include "SimpleEngine/Utility/SubsystemUtils.h"
 
 
 namespace se::editor
@@ -17,10 +15,14 @@ namespace
 const VPath SHADER_DIRECTORIES[] = { VPath{ "CoreShader://" }, VPath{ "EditorShader://" } };
 } // namespace
 
-void ShaderRecompiler::Initialize([[maybe_unused]] DerivedDataCache& in_ddc)
+void ShaderRecompiler::Initialize(
+    [[maybe_unused]] DerivedDataCache& in_ddc,
+    [[maybe_unused]] const RenderSubsystem& in_render_subsystem
+)
 {
 #if SE_HAS_HLSL_COMPILER
     ddc = &in_ddc;
+    render_subsystem = &in_render_subsystem;
     compiler = std::make_unique<ShaderCompiler>();
     cooker = std::make_unique<ShaderCooker>(*compiler);
 
@@ -34,6 +36,7 @@ void ShaderRecompiler::Release()
     cooker.reset();
     compiler.reset();
     ddc = nullptr;
+    render_subsystem = nullptr;
 }
 
 void ShaderRecompiler::Update([[maybe_unused]] const InputSubsystem& input)
@@ -71,12 +74,9 @@ void ShaderRecompiler::RecookChanged() const
     }
 
     // 쿡에 실패한 셰이더는 DDC에 이전 번들이 남아 있으므로, 비운 뒤 다시 읽어도 이전 셰이더가 사용됨
-    if (const RenderSubsystem* render_subsystem = se::GetSubsystem<RenderSubsystem>())
-    {
-        // 안전한 리소스 해제를 위해 GPU가 작업을 모두 마칠 때까지 대기
-        SDL_WaitForGPUIdle(render_subsystem->GetRenderDevice().GetRawDevice());
-        render_subsystem->GetPSOManager().ClearAll();
-        ConsoleLog(ELogLevel::Info, "Shader cache and pipelines cleared.");
-    }
+    // 안전한 리소스 해제를 위해 GPU가 작업을 모두 마칠 때까지 대기
+    SDL_WaitForGPUIdle(render_subsystem->GetRenderDevice().GetRawDevice());
+    render_subsystem->GetPSOManager().ClearAll();
+    ConsoleLog(ELogLevel::Info, "Shader cache and pipelines cleared.");
 }
 } // namespace se::editor

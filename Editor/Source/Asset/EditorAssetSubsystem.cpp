@@ -98,9 +98,10 @@ EditorAssetSubsystem::~EditorAssetSubsystem() = default;
 
 bool EditorAssetSubsystem::Initialize()
 {
+    asset_subsystem = &GetSubsystemChecked<AssetSubsystem>();
     input_subsystem = &GetSubsystemChecked<InputSubsystem>();
     file_watcher.Start();
-    shader_recompiler.Initialize(GetSubsystemChecked<AssetSubsystem>().GetDDC());
+    shader_recompiler.Initialize(asset_subsystem->GetDDC(), GetSubsystemChecked<RenderSubsystem>());
 
     {
         // Create AssetImporter Instance
@@ -111,7 +112,7 @@ bool EditorAssetSubsystem::Initialize()
 
         // Register Factories
         importer->RegisterFactory<Texture2DFactory>();
-        importer->RegisterFactory<MaterialInstanceFactory>();
+        importer->RegisterFactory<MaterialInstanceFactory>(*asset_subsystem);
         importer->RegisterFactory<StaticMeshFactory>();
     }
 
@@ -121,7 +122,6 @@ bool EditorAssetSubsystem::Initialize()
         profile.Emplace<MeshImportSettings>();
     });
 
-    asset_subsystem = &GetSubsystemChecked<AssetSubsystem>();
     asset_subsystem->SetDDCMissHandler([this](AssetSubsystem&, const VPath& file_vpath) -> bool
     {
         return CookAsset(file_vpath);
@@ -201,7 +201,7 @@ bool EditorAssetSubsystem::Initialize()
     }
 
     // PropertyPanel D&D용 AssetDropResolver 등록
-    DrawerRegistry::Get().SetAssetDropResolver([](const char* dropped_path) -> AssetId
+    DrawerRegistry::Get().SetAssetDropResolver([this](const char* dropped_path) -> AssetId
     {
         // dropped_path는 AssetsBrowserPanel에서 전달한 물리 경로
         // VFS 역변환 -> Registry에서 첫 번째 에셋 ID 조회
@@ -211,7 +211,7 @@ bool EditorAssetSubsystem::Initialize()
             return {};
         }
 
-        const AssetRegistry& registry = GetSubsystemChecked<AssetSubsystem>().GetRegistry();
+        const AssetRegistry& registry = asset_subsystem->GetRegistry();
         const Array<AssetId> assets = registry.GetAssetsInFile(*file_vpath_opt);
         if (assets.IsEmpty())
         {

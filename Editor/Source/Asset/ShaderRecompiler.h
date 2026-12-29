@@ -10,6 +10,7 @@ namespace se
 {
 class DerivedDataCache;
 class InputSubsystem;
+class RenderSubsystem;
 } // namespace se
 
 namespace se::editor
@@ -22,7 +23,7 @@ class ShaderRecompiler
 {
 public:
     /** 컴파일러를 생성하고 모든 셰이더를 쿡합니다. */
-    void Initialize(DerivedDataCache& in_ddc);
+    void Initialize(DerivedDataCache& in_ddc, const RenderSubsystem& in_render_subsystem);
 
     /** 컴파일러를 해제합니다. */
     void Release();
@@ -39,6 +40,7 @@ private:
 
 private:
     DerivedDataCache* ddc = nullptr;
+    const RenderSubsystem* render_subsystem = nullptr;
     std::unique_ptr<ShaderCompiler> compiler;
     std::unique_ptr<ShaderCooker> cooker;
 };

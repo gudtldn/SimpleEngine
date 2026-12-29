@@ -13,8 +13,15 @@
 #include "SDL3/SDL_gpu.h"
 
 
+namespace se
+{
+class EntitySubsystem;
+class InputSubsystem;
+} // namespace se
+
 namespace se::editor
 {
+class EditorContextSubsystem;
 class EditorViewportSubsystem;
 
 /**
@@ -35,7 +42,12 @@ public:
 
 public:
     /** pick 텍스처와 Readback 버퍼를 생성합니다. */
-    [[nodiscard]] bool Initialize(RenderDevice& in_render_device);
+    [[nodiscard]] bool Initialize(
+        RenderDevice& in_render_device,
+        const InputSubsystem& in_input_subsystem,
+        EntitySubsystem& in_entity_subsystem,
+        const EditorContextSubsystem& in_editor_context
+    );
 
     /** GPU 리소스를 해제합니다. */
     void Release();
@@ -88,12 +100,16 @@ private:
     void HandleInteraction(EditorViewportSubsystem& viewport_subsystem);
 
 private:
+    RenderDevice* render_device = nullptr;
+    const InputSubsystem* input_subsystem = nullptr;
+    EntitySubsystem* entity_subsystem = nullptr;
+    const EditorContextSubsystem* editor_context = nullptr;
+
     HashMap<StringName, std::unique_ptr<GizmoDrawList>> draw_lists;
     GizmoRenderer renderer;
     GizmoInteraction interaction;
 
     // GPU Color Picking 리소스
-    RenderDevice* render_device = nullptr;
     SDL_GPUTransferBuffer* download_buffer = nullptr;
     RID pick_texture_rid = {};
     EGizmoAxis hovered_axis = EGizmoAxis::None;

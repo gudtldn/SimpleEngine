@@ -36,7 +36,8 @@ bool EditorViewportSubsystem::Initialize()
     entity_subsystem = &GetSubsystemChecked<EntitySubsystem>();
     editor_context = &GetSubsystemChecked<EditorContextSubsystem>();
     render_device = &GetSubsystemChecked<RenderSubsystem>().GetRenderDevice();
-    return gizmo.Initialize(*render_device) && picker.Initialize(*render_device);
+    return gizmo.Initialize(*render_device, *input_subsystem, *entity_subsystem, *editor_context)
+        && picker.Initialize(*render_device);
 }
 
 void EditorViewportSubsystem::Release()
