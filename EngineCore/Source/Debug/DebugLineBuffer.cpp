@@ -3,10 +3,9 @@
 #include "SimpleEngine/Core/Logging/Logging.h"
 #include "SimpleEngine/Core/Math/MathReflection.h"
 #include "SimpleEngine/Core/Reflection/ReflectMacros.h"
-#include "SimpleEngine/Debug/DebugDraw.h"
-#include "SimpleEngine/Graphics/RenderSubsystem.h"
 #include "SimpleEngine/Graphics/Device/RenderDevice.h"
-#include "SimpleEngine/Utility/SubsystemUtils.h"
+
+#include <utility>
 
 
 namespace se
@@ -184,27 +183,6 @@ SDL_GPUBuffer* DebugLineBuffer::GetVertexBuffer() const
         return resource->handle;
     }
     return nullptr;
-}
-
-void DrawDebugLine(const Vector3& start, const Vector3& end, const LinearColor& color, f32 duration)
-{
-    if (RenderSubsystem* render = GetSubsystem<RenderSubsystem>())
-    {
-        render->GetDebugLines().DrawLine(start, end, color, duration);
-    }
-}
-
-void DrawDebugLines(ArrayView<const DebugLine> lines)
-{
-    if (RenderSubsystem* render = GetSubsystem<RenderSubsystem>())
-    {
-        render->GetDebugLines().DrawLines(lines);
-    }
-}
-
-void DrawDebugRay(const Ray& ray, f64 length, const LinearColor& color, f32 duration)
-{
-    DrawDebugLine(ray.origin, ray.GetPoint(length), color, duration);
 }
 } // namespace se
 
