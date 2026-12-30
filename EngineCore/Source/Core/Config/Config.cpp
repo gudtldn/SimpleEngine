@@ -222,7 +222,7 @@ toml::table Config::MergeSection(const FileData& data, StringView section, usize
 bool Config::ReadSection(const ConfigSectionAnnotation& annotation, const SerializePlan& plan, void* out_value) const
 {
     const FileData& data = LoadFile(annotation.file);
-    const toml::table merged = MergeSection(data, annotation.section, LAYER_COUNT);
+    const toml::table merged = MergeSection(data, annotation.section, enum_utility::Count<EConfigLayer>());
     if (merged.empty())
     {
         return true; // 어느 레이어에도 값이 없으면 기본값 그대로 사용

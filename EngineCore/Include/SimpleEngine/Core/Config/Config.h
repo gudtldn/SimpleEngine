@@ -12,6 +12,7 @@
 #include "SimpleEngine/Core/Serialization/TomlArchive.h"
 #include "SimpleEngine/Core/Types/Path.h"
 #include "SimpleEngine/Utility/Debug.h"
+#include "SimpleEngine/Utility/EnumUtility.h"
 
 #include <concepts>
 #include <utility>
@@ -57,8 +58,6 @@ public:
     void Reload();
 
 private:
-    static constexpr usize LAYER_COUNT = std::to_underlying(EConfigLayer::Count);
-
     struct LayerData
     {
         toml::table table;
@@ -70,7 +69,7 @@ private:
     /** 각 레이어별 파일 목록. 인덱스는 EConfigLayer 값입니다. */
     struct FileData
     {
-        FixedArray<LayerData, LAYER_COUNT> layers;
+        FixedArray<LayerData, enum_utility::Count<EConfigLayer>()> layers;
     };
 
 private:

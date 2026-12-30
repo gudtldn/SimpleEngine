@@ -144,7 +144,7 @@ void Application::Tick()
     frame_clock.Tick(now - last_tick_time);
     last_tick_time = now;
 
-    for (usize phase = 0; phase < FRAME_PHASE_COUNT; ++phase)
+    for (usize phase = 0; phase < enum_utility::Count<EFramePhase>(); ++phase)
     {
         const EFramePhase frame_phase = static_cast<EFramePhase>(phase);
 

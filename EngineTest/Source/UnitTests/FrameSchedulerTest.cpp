@@ -86,7 +86,7 @@ TEST(FrameSchedulerTest, RunsInPhaseOrderRegardlessOfAddOrder)
     scheduler.Add(EFramePhase::PreUpdate, [&events] { events += "PreUpdate "; });
 
     // EFramePhase 선언 순서대로 모든 단계를 실행
-    for (usize i = 0; i < FRAME_PHASE_COUNT; ++i)
+    for (usize i = 0; i < enum_utility::Count<EFramePhase>(); ++i)
     {
         scheduler.Schedule(static_cast<EFramePhase>(i));
     }

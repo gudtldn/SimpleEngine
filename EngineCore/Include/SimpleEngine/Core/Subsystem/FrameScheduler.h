@@ -4,6 +4,7 @@
 #include "SimpleEngine/Core/Container/FixedArray.h"
 #include "SimpleEngine/Core/Functional/UniqueFunction.h"
 #include "SimpleEngine/Core/Subsystem/FramePhase.h"
+#include "SimpleEngine/Utility/EnumUtility.h"
 
 #include <utility>
 
@@ -35,6 +36,6 @@ public:
 
 private:
     // Phase별 실행 함수 목록
-    FixedArray<Array<UniqueFunction<void()>>, FRAME_PHASE_COUNT> phases;
+    FixedArray<Array<UniqueFunction<void()>>, enum_utility::Count<EFramePhase>()> phases;
 };
 } // namespace se
