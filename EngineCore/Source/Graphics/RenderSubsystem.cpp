@@ -1,10 +1,12 @@
 #include "SimpleEngine/Graphics/RenderSubsystem.h"
 
 #include "SimpleEngine/Asset/AssetSubsystem.h"
+#include "SimpleEngine/Core/Config/Config.h"
 #include "SimpleEngine/Core/Engine/Engine.h"
 #include "SimpleEngine/Core/Logging/Logging.h"
 #include "SimpleEngine/Core/Reflection/ReflectMacros.h"
 #include "SimpleEngine/Core/Subsystem/Legacy/SubsystemRegistration.h"
+#include "SimpleEngine/Graphics/GraphicsSettings.h"
 #include "SimpleEngine/Utility/SubsystemUtils.h"
 
 #include "SDL3/SDL_gpu.h"
@@ -18,6 +20,23 @@ namespace se
 SE_REGISTER_LEGACY_SUBSYSTEM(RenderSubsystem)
     .DependsOn<WindowSubsystem>()
     .DependsOn<AssetSubsystem>();
+
+namespace
+{
+SDL_GPUPresentMode ToSDLPresentMode(EPresentMode mode)
+{
+    switch (mode)
+    {
+    case EPresentMode::VSync:
+        return SDL_GPU_PRESENTMODE_VSYNC;
+    case EPresentMode::Immediate:
+        return SDL_GPU_PRESENTMODE_IMMEDIATE;
+    case EPresentMode::Mailbox:
+    default:
+        return SDL_GPU_PRESENTMODE_MAILBOX;
+    }
+}
+} // namespace
 
 bool RenderSubsystem::Initialize()
 {
@@ -72,16 +91,7 @@ bool RenderSubsystem::Initialize()
         return false;
     }
 
-    const auto window_desc_opt = window_subsystem.GetWindowDesc(window_subsystem.GetMainWindowID());
-    const SDL_GPUSwapchainComposition swapchain_composition = window_desc_opt->swapchain_composition
-        .ValueOr(DetermineBestSwapchainComposition(main_window, *window_desc_opt));
-    const SDL_GPUPresentMode present_mode = window_desc_opt->present_mode
-        .ValueOr(DetermineBestPresentMode(main_window));
-
-    if (!SDL_SetGPUSwapchainParameters(render_device->GetRawDevice(), main_window, swapchain_composition, present_mode))
-    {
-        ConsoleLog(ELogLevel::Warning, "SDL_SetGPUSwapchainParameters failed: {}", SDL_GetError());
-    }
+    ConfigureSwapchain(window_subsystem.GetMainWindowID(), main_window);
 
     resource_manager = std::make_unique<GpuResourceManager>(*render_device);
     render_graph_builder = std::make_unique<RenderGraphBuilder>();
@@ -100,9 +110,9 @@ bool RenderSubsystem::Initialize()
     // 동적 윈도우 생성/파괴에 대응하기 위해 Delegate 구독
     WindowSubsystem& window_subsystem_mut = se::GetSubsystemChecked<WindowSubsystem>();
     window_created_handle = window_subsystem_mut.on_window_created.Add(
-        [this](SDL_WindowID window_id, SDL_Window* window, const WindowDesc& desc)
+        [this](SDL_WindowID window_id, SDL_Window* window, const WindowDesc&)
         {
-            OnWindowCreated(window_id, window, desc);
+            OnWindowCreated(window_id, window);
         });
     window_destroyed_handle = window_subsystem_mut.on_window_destroyed.Add(
         [this](SDL_WindowID window_id, SDL_Window* window)
@@ -223,7 +233,7 @@ void RenderSubsystem::RenderFrame(
 }
 
 // ReSharper disable once CppMemberFunctionMayBeConst
-void RenderSubsystem::OnWindowCreated(SDL_WindowID window_id, SDL_Window* window, const WindowDesc& desc)
+void RenderSubsystem::OnWindowCreated(SDL_WindowID window_id, SDL_Window* window)
 {
     if (!render_device)
     {
@@ -236,15 +246,7 @@ void RenderSubsystem::OnWindowCreated(SDL_WindowID window_id, SDL_Window* window
         return;
     }
 
-    const SDL_GPUSwapchainComposition composition = desc.swapchain_composition.ValueOr(
-        DetermineBestSwapchainComposition(window, desc)
-    );
-    const SDL_GPUPresentMode present_mode = desc.present_mode.ValueOr(DetermineBestPresentMode(window));
-
-    if (!SDL_SetGPUSwapchainParameters(render_device->GetRawDevice(), window, composition, present_mode))
-    {
-        ConsoleLog(ELogLevel::Warning, "SDL_SetGPUSwapchainParameters failed for window {}: {}", window_id, SDL_GetError());
-    }
+    ConfigureSwapchain(window_id, window);
 }
 
 // ReSharper disable once CppMemberFunctionMayBeConst
@@ -258,28 +260,21 @@ void RenderSubsystem::OnWindowDestroyed([[maybe_unused]] SDL_WindowID window_id,
     SDL_ReleaseWindowFromGPUDevice(render_device->GetRawDevice(), window);
 }
 
-SDL_GPUSwapchainComposition RenderSubsystem::DetermineBestSwapchainComposition(SDL_Window* window, const WindowDesc& desc) const
+void RenderSubsystem::ConfigureSwapchain(SDL_WindowID window_id, SDL_Window* window) const
 {
-    // HDR이 요청되고 지원되는 경우
-    if (
-        desc.enable_hdr
-        && SDL_WindowSupportsGPUSwapchainComposition(render_device->GetRawDevice(), window, SDL_GPU_SWAPCHAINCOMPOSITION_HDR_EXTENDED_LINEAR)
-    )
+    const auto graphics_settings = Engine::GetConfig().Get<GraphicsSettings>();
+
+    SDL_GPUPresentMode present_mode = ToSDLPresentMode(graphics_settings.present_mode);
+    if (!SDL_WindowSupportsGPUPresentMode(render_device->GetRawDevice(), window, present_mode))
     {
-        return SDL_GPU_SWAPCHAINCOMPOSITION_HDR_EXTENDED_LINEAR;
+        ConsoleLog(ELogLevel::Warning, "RenderSubsystem: present mode from settings is not supported for window {}, using a fallback", window_id);
+        present_mode = DetermineBestPresentMode(window);
     }
 
-    // 선형 색공간이 선호되고 지원되는 경우
-    if (
-        desc.prefer_linear_color_space
-        && SDL_WindowSupportsGPUSwapchainComposition(render_device->GetRawDevice(), window, SDL_GPU_SWAPCHAINCOMPOSITION_SDR_LINEAR)
-    )
+    if (!SDL_SetGPUSwapchainParameters(render_device->GetRawDevice(), window, SDL_GPU_SWAPCHAINCOMPOSITION_SDR, present_mode))
     {
-        return SDL_GPU_SWAPCHAINCOMPOSITION_SDR_LINEAR;
+        ConsoleLog(ELogLevel::Warning, "SDL_SetGPUSwapchainParameters failed for window {}: {}", window_id, SDL_GetError());
     }
-
-    // 기본값
-    return SDL_GPU_SWAPCHAINCOMPOSITION_SDR;
 }
 
 SDL_GPUPresentMode RenderSubsystem::DetermineBestPresentMode(SDL_Window* window) const

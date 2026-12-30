@@ -1,7 +1,9 @@
 ﻿#include "SimpleEngine/Core/HAL/WindowSubsystem.h"
 
 #include "SimpleEngine/App/ApplicationEvents.h"
+#include "SimpleEngine/Core/Config/Config.h"
 #include "SimpleEngine/Core/Engine/Engine.h"
+#include "SimpleEngine/Core/HAL/WindowSettings.h"
 #include "SimpleEngine/Core/Logging/Logging.h"
 #include "SimpleEngine/Core/Reflection/ReflectMacros.h"
 #include "SimpleEngine/Core/Subsystem/Legacy/SubsystemRegistration.h"
@@ -13,6 +15,24 @@ namespace se
 {
 SE_REGISTER_LEGACY_SUBSYSTEM(WindowSubsystem);
 
+namespace
+{
+/** 설정값으로 메인 윈도우의 생성 파라미터를 만듭니다. */
+WindowDesc MakeMainWindowDesc(const WindowSettings& settings)
+{
+    u32 flags = SDL_WINDOW_HIGH_PIXEL_DENSITY;
+    if (settings.fullscreen) { flags |= SDL_WINDOW_FULLSCREEN; }
+    if (settings.borderless) { flags |= SDL_WINDOW_BORDERLESS; }
+    if (settings.resizable)  { flags |= SDL_WINDOW_RESIZABLE;  }
+
+    return {
+        .title = settings.title,
+        .width = settings.width,
+        .height = settings.height,
+        .sdl_window_flags = flags,
+    };
+}
+} // namespace
 
 bool WindowSubsystem::Initialize()
 {
@@ -38,24 +58,18 @@ bool WindowSubsystem::Initialize()
         ConsoleLog(ELogLevel::Warning, "WindowSubsystem: ApplicationEvents is not set, SDL events are not subscribed");
     }
 
-    // PrepareWindow()로 메인 윈도우 설정이 준비되었으면 생성
-    if (prepared_main_window_desc.HasValue())
+    ConsoleLog(ELogLevel::Info, "Creating main window...");
+
+    const auto window_result = CreateWindow(MakeMainWindowDesc(Engine::GetConfig().Get<WindowSettings>()));
+    if (!window_result)
     {
-        ConsoleLog(ELogLevel::Info, "Creating main window...");
-
-        if (const auto window_result = CreateWindow(*prepared_main_window_desc))
-        {
-            main_window_id = *window_result;
-        }
-        else
-        {
-            ConsoleLog(ELogLevel::Error, "{}", window_result.Error().What());
-            return false;
-        }
-
-        SDL_ShowWindow(GetWindow(main_window_id));
-        ConsoleLog(ELogLevel::Info, "Main window created");
+        ConsoleLog(ELogLevel::Error, "{}", window_result.Error().What());
+        return false;
     }
+    main_window_id = *window_result;
+
+    SDL_ShowWindow(GetWindow(main_window_id));
+    ConsoleLog(ELogLevel::Info, "Main window created");
 
     ConsoleLog(ELogLevel::Info, "Window Subsystem initialized");
     return true;
@@ -77,11 +91,6 @@ void WindowSubsystem::Release()
     focused_window_id = 0;
 
     SDL_QuitSubSystem(SDL_INIT_VIDEO);
-}
-
-void WindowSubsystem::PrepareWindow(WindowDesc&& window_desc)
-{
-    prepared_main_window_desc = std::move(window_desc);
 }
 
 Expected<SDL_WindowID, WindowCreateError> WindowSubsystem::CreateWindow(const WindowDesc& window_desc)
@@ -235,10 +244,6 @@ SE_REFLECT_BEGIN(se::WindowDesc)
     SE_FIELD(width)
     SE_FIELD(height)
     SE_FIELD(sdl_window_flags)
-    SE_FIELD(swapchain_composition)
-    SE_FIELD(present_mode)
-    SE_FIELD(enable_hdr)
-    SE_FIELD(prefer_linear_color_space)
 SE_REFLECT_END()
 
 SE_REFLECT_BEGIN(se::WindowEntry)
@@ -254,7 +259,6 @@ SE_REFLECT_BEGIN(se::WindowSubsystem)
     SE_FIELD(on_window_focus_lost)
     SE_FIELD(on_window_resized)
     SE_FIELD(on_window_close_requested)
-    SE_FIELD(prepared_main_window_desc)
     SE_FIELD(main_window_id)
     SE_FIELD(focused_window_id)
     SE_FIELD(windows)

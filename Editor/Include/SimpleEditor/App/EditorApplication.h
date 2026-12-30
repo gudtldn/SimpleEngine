@@ -19,7 +19,6 @@ public:
     virtual void Startup(const Optional<Path>& project_file) override;
 
 protected:
-    virtual void RegisterSubsystems() override;
     virtual bool PostInitialize() override;
     // virtual void PreRelease() override;
     // virtual void Update(f32 delta_time) override;

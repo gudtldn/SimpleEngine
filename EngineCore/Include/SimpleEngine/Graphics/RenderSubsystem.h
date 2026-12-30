@@ -52,15 +52,17 @@ public:
     [[nodiscard]] const DebugLineBuffer& GetDebugLines() const { return debug_lines; }
 
 public:
-    [[nodiscard]] SDL_GPUSwapchainComposition DetermineBestSwapchainComposition(SDL_Window* window, const WindowDesc& desc) const;
     [[nodiscard]] SDL_GPUPresentMode DetermineBestPresentMode(SDL_Window* window) const;
 
 private:
     /** WindowSubsystem의 on_window_created에서 호출되어 GPU Claim 및 스왑체인 설정을 수행합니다. */
-    void OnWindowCreated(SDL_WindowID window_id, SDL_Window* window, const WindowDesc& desc);
+    void OnWindowCreated(SDL_WindowID window_id, SDL_Window* window);
 
     /** WindowSubsystem의 on_window_destroyed에서 호출되어 GPU Release를 수행합니다. */
     void OnWindowDestroyed(SDL_WindowID window_id, SDL_Window* window);
+
+    /** GraphicsSettings에 맞춰 윈도우의 스왑체인을 설정합니다. GPU Claim 이후에 호출해야 합니다. */
+    void ConfigureSwapchain(SDL_WindowID window_id, SDL_Window* window) const;
 
 private:
     SE_ANNOTATE(render_device, Ignore)

@@ -9,7 +9,6 @@
 #include "SimpleEditor/UI/EditorViewportSubsystem.h"
 #include "SimpleEditor/WorldGrid/WorldGridPass.h"
 
-#include "SimpleEngine/App/PerformanceSettings.h"
 #include "SimpleEngine/Asset/AssetPool.h"
 #include "SimpleEngine/Asset/AssetRegistry.h"
 #include "SimpleEngine/Asset/AssetSubsystem.h"
@@ -17,16 +16,12 @@
 #include "SimpleEngine/Asset/Types/MaterialInstance.h"
 #include "SimpleEngine/Asset/Types/MeshTypes.h"
 #include "SimpleEngine/Asset/Types/Texture2D.h"
-#include "SimpleEngine/Core/Config/Config.h"
 #include "SimpleEngine/Core/Engine/Engine.h"
-#include "SimpleEngine/Core/HAL/WindowSettings.h"
-#include "SimpleEngine/Core/HAL/WindowSubsystem.h"
 #include "SimpleEngine/Core/Logging/LogBackendManager.h"
 #include "SimpleEngine/Core/Logging/Logging.h"
 #include "SimpleEngine/ECS/EntitySubsystem.h"
 #include "SimpleEngine/ECS/Components/GlobalTransformComponent.h"
 #include "SimpleEngine/ECS/Components/StaticMeshComponent.h"
-#include "SimpleEngine/Graphics/GraphicsSettings.h"
 #include "SimpleEngine/Graphics/MeshPrimitives.h"
 #include "SimpleEngine/Graphics/RenderSubsystem.h"
 #include "SimpleEngine/Graphics/RenderPass/DebugLinePass.h"
@@ -54,53 +49,6 @@ void EditorApplication::Startup(const Optional<Path>& project_file)
     }
 
     LegacyApplication::Startup(project_file);
-}
-
-void EditorApplication::RegisterSubsystems()
-{
-    LegacyApplication::RegisterSubsystems();
-
-    // Window 초기화
-    if (WindowSubsystem* window_subsystem = se::GetSubsystem<WindowSubsystem>())
-    {
-        // 엔진이 소유한 Config에서 설정 로드 (파일이 없으면 기본값 사용)
-        Config& config = Engine::GetConfig();
-        const auto window_settings = config.Get<WindowSettings>();
-        const auto graphics_settings = config.Get<GraphicsSettings>();
-        const auto performance_settings = config.Get<PerformanceSettings>();
-
-        // Performance 설정 즉시 적용
-        SetTargetFps(performance_settings.target_fps);
-
-        u32 flags = SDL_WINDOW_HIGH_PIXEL_DENSITY;
-        if (window_settings.fullscreen) { flags |= SDL_WINDOW_FULLSCREEN; }
-        if (window_settings.borderless) { flags |= SDL_WINDOW_BORDERLESS; }
-        if (window_settings.resizable)  { flags |= SDL_WINDOW_RESIZABLE;  }
-
-        // Present Mode 변환
-        SDL_GPUPresentMode present_mode = SDL_GPU_PRESENTMODE_MAILBOX;
-        switch (graphics_settings.present_mode)
-        {
-        case EPresentMode::VSync:
-            present_mode = SDL_GPU_PRESENTMODE_VSYNC;
-            break;
-        case EPresentMode::Immediate:
-            present_mode = SDL_GPU_PRESENTMODE_IMMEDIATE;
-            break;
-        case EPresentMode::Mailbox:
-        default:
-            break;
-        }
-
-        window_subsystem->PrepareWindow({
-            .title = window_settings.title,
-            .width = window_settings.width,
-            .height = window_settings.height,
-            .sdl_window_flags = flags,
-            .swapchain_composition = SDL_GPU_SWAPCHAINCOMPOSITION_SDR,
-            .present_mode = present_mode,
-        });
-    }
 }
 
 bool EditorApplication::PostInitialize()
