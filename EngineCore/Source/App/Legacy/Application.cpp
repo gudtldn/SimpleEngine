@@ -155,6 +155,12 @@ void LegacyApplication::MainLoop()
             Update(frame_clock.GetDelta().AsSeconds());
 
             Render();
+
+            // TODO: 임시 코드. InputSubsystem이 FrameEnd 단계에 EndFrame을 직접 등록하면 제거
+            if (InputSubsystem* input_sys = engine_instance->GetSubsystem<InputSubsystem>())
+            {
+                input_sys->EndFrame();
+            }
         }
         {
             ZoneScopedN("Frame Wait");
@@ -236,12 +242,6 @@ bool LegacyApplication::PostInitialize()
 
 void LegacyApplication::ProcessPlatformEvents()
 {
-    // 입력 상태 프레임 초기화 (PollEvents 전에 호출되어야 함)
-    if (InputSubsystem* input_sys = engine_instance->GetSubsystem<InputSubsystem>())
-    {
-        input_sys->BeginFrame();
-    }
-
     events.PollEvents();
 }
 
