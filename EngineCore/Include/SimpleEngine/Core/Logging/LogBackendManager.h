@@ -47,10 +47,10 @@ public:
     [[nodiscard]] T* GetBackend() const
     {
         const auto type_id = TypeId::Of<T>();
-        constexpr std::unique_ptr<ILogBackend> null_ptr;
+        constexpr std::unique_ptr<ILogBackend> NULL_PTR;
 
         std::scoped_lock lock(backends_mutex);
-        return static_cast<T*>(backends.Find(type_id).ValueOr(null_ptr).get());
+        return static_cast<T*>(backends.Find(type_id).ValueOr(NULL_PTR).get());
     }
 
     void WriteToAllBackends(const LogEntry& entry);

@@ -19,9 +19,9 @@ public:
     template <typename Service>
     void Add(Service& service)
     {
-        constexpr TypeId id = TypeId::Of<Service>();
-        SE_ASSERT(!services.Contains(id), "SerializeContext: a service of type '{}' is already added.", TypeNameOf<Service>());
-        services.Insert(id, &service);
+        constexpr TypeId ID = TypeId::Of<Service>();
+        SE_ASSERT(!services.Contains(ID), "SerializeContext: a service of type '{}' is already added.", TypeNameOf<Service>());
+        services.Insert(ID, &service);
     }
 
     /** Service 타입으로 넣은 서비스를 찾습니다. 없으면 nullptr를 돌려줍니다. */

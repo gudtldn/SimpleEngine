@@ -129,8 +129,8 @@ void BinaryWriter::BeginSection()
 
     // 길이는 내용을 다 써야 알 수 있으므로 자리만 잡고 EndSection에서 채움
     open_sections.Push(offset);
-    constexpr u64 placeholder = 0;
-    WriteBytes(&placeholder, sizeof(u64));
+    constexpr u64 PLACEHOLDER = 0;
+    WriteBytes(&PLACEHOLDER, sizeof(u64));
 }
 
 void BinaryWriter::EndSection()

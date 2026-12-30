@@ -50,11 +50,11 @@ concept TupleHasAnnotation = !traits::IsDisjoint<std::remove_cvref_t<Tuple>, std
 #define SE_FIELD(field) \
     [&]<typename U>() \
     { \
-        constexpr bool is_ignored = requires \
+        constexpr bool IS_IGNORED = requires \
         { \
             requires ::se::detail::TupleHasAnnotation<decltype(U::_ANNO_VALUES_##field), ::se::IgnoreAnnotation>; \
         }; \
-        if constexpr (!is_ignored) \
+        if constexpr (!IS_IGNORED) \
         { \
             static_assert(!std::is_reference_v<decltype(U::field)>, \
                 "SE_FIELD(" #field "): reference members cannot be reflected. Annotate the field with se::Ignore."); \

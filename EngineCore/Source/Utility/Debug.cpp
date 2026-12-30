@@ -49,10 +49,10 @@ bool IsDebuggerAttached() noexcept
     std::string line;
     while (std::getline(status_file, line))
     {
-        constexpr std::string_view prefix = "TracerPid:";
-        if (line.starts_with(prefix))
+        constexpr std::string_view PREFIX = "TracerPid:";
+        if (line.starts_with(PREFIX))
         {
-            const std::string_view pid = std::string_view(line).substr(prefix.size());
+            const std::string_view pid = std::string_view(line).substr(PREFIX.size());
             return pid.find_first_not_of(" \t0") != std::string_view::npos;
         }
     }

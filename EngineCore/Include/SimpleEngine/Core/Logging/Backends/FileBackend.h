@@ -31,13 +31,13 @@ private:
     /** 현재 로그 파일을 백업하고 새로운 파일을 생성합니다. */
     void RotateFile();
 
-    /** 현재 파일 크기가 max_file_size를 초과했는지 확인합니다. */
+    /** 현재 파일 크기가 MAX_FILE_SIZE를 초과했는지 확인합니다. */
     [[nodiscard]] bool CheckRotation() const;
 
 private:
     SDL_IOStream* io_stream = nullptr;
     Path file_path;
     usize current_file_size = 0;
-    constexpr static usize max_file_size = 2ULL * 1024 * 1024; // 2MB
+    constexpr static usize MAX_FILE_SIZE = 2ULL * 1024 * 1024; // 2MB
 };
 } // namespace se

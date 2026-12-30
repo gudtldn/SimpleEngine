@@ -28,23 +28,23 @@ consteval StringView ExtractBetween(StringView signature, StringView prefix, Str
 template <typename T>
 consteval StringView RawEntitySignatureOf() noexcept
 {
-    constexpr StringView sig = __FUNCSIG__;
+    constexpr StringView SIG = __FUNCSIG__;
 
     // MSVC: "... RawEntitySignatureOf<class Foo>(void) noexcept"
-    if constexpr (constexpr StringView msvc = ExtractBetween(sig, "RawEntitySignatureOf<", ">(void) noexcept"); !msvc.IsEmpty())
+    if constexpr (constexpr StringView MSVC = ExtractBetween(SIG, "RawEntitySignatureOf<", ">(void) noexcept"); !MSVC.IsEmpty())
     {
-        return msvc;
+        return MSVC;
     }
 
     // Clangd(clang-cl) 등: "... RawEntitySignatureOf() noexcept [T = Foo]"
-    return ExtractBetween(sig, "[T = ", "]");
+    return ExtractBetween(SIG, "[T = ", "]");
 }
 
 /** class / struct / enum / union 선행 키워드를 제거합니다. */
 consteval StringView StripLeadingKeyword(StringView name) noexcept
 {
-    constexpr StringView keywords[] = { "class ", "struct ", "enum ", "union " };
-    for (const StringView keyword : keywords)
+    constexpr StringView KEYWORDS[] = { "class ", "struct ", "enum ", "union " };
+    for (const StringView keyword : KEYWORDS)
     {
         if (name.StartsWith(keyword))
         {
@@ -101,26 +101,26 @@ struct TemplateArgsOf<Tmpl<N>>
 template <typename T>
 consteval std::string FuncSigEntityNameOf()
 {
-    constexpr StringView entity = StripLeadingKeyword(RawEntitySignatureOf<T>());
+    constexpr StringView ENTITY = StripLeadingKeyword(RawEntitySignatureOf<T>());
 
-    static_assert(!entity.IsEmpty(), "CanonicalName_FuncSig: failed to extract entity name from __FUNCSIG__");
-    static_assert(!entity.Contains("<lambda"), "CanonicalName_FuncSig: lambda closures have no linkage and cannot be reflected");
-    static_assert(!entity.Contains('`'), "CanonicalName_FuncSig: anonymous namespace / local types cannot be reflected");
+    static_assert(!ENTITY.IsEmpty(), "CanonicalName_FuncSig: failed to extract entity name from __FUNCSIG__");
+    static_assert(!ENTITY.Contains("<lambda"), "CanonicalName_FuncSig: lambda closures have no linkage and cannot be reflected");
+    static_assert(!ENTITY.Contains('`'), "CanonicalName_FuncSig: anonymous namespace / local types cannot be reflected");
 
-    constexpr auto first_angle = entity.Find('<');
-    if constexpr (!first_angle.HasValue())
+    constexpr auto FIRST_ANGLE = ENTITY.Find('<');
+    if constexpr (!FIRST_ANGLE.HasValue())
     {
         // 템플릿이 아닌 일반 엔티티
-        return std::string(entity);
+        return std::string(ENTITY);
     }
     else
     {
-        static_assert(entity.EndsWith('>'),
+        static_assert(ENTITY.EndsWith('>'),
             "CanonicalName_FuncSig: nested type inside a template specialization is not supported "
             "(e.g. Grid<f32>::Cell). Use SE_TYPE_NAME to override.");
 
-        constexpr StringView head_name = entity.Substr(0, *first_angle);
-        return std::string(head_name) + TemplateArgsOf<T>::Get();
+        constexpr StringView HEAD_NAME = ENTITY.Substr(0, *FIRST_ANGLE);
+        return std::string(HEAD_NAME) + TemplateArgsOf<T>::Get();
     }
 }
 } // namespace se::detail

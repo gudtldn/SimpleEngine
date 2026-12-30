@@ -94,6 +94,6 @@ void FileBackend::RotateFile()
 
 bool FileBackend::CheckRotation() const
 {
-    return current_file_size > max_file_size;
+    return current_file_size > MAX_FILE_SIZE;
 }
 } // namespace se

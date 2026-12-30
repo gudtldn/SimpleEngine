@@ -155,12 +155,12 @@ protected:
         using DecayedFn = std::decay_t<Fn>;
 
         // SBO 조건: 크기·정렬 적합 + noexcept 이동 가능
-        constexpr bool use_sbo =
+        constexpr bool USE_SBO =
             sizeof(ImplType) <= SBO_BUFFER_SIZE
             && alignof(ImplType) <= alignof(SBOAlign)
             && std::is_nothrow_move_constructible_v<DecayedFn>;
 
-        if constexpr (use_sbo)
+        if constexpr (USE_SBO)
         {
             callable_ptr = std::construct_at(
                 reinterpret_cast<ImplType*>(sbo_storage), std::forward<Fn>(in_func));

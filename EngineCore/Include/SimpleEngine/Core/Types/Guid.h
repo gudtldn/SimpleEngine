@@ -95,7 +95,7 @@ private:
             return false;
         }
 
-        constexpr auto hex_val = [](char c) noexcept -> int
+        constexpr auto HEX_VAL = [](char c) noexcept -> int
         {
             if (c >= '0' && c <= '9') { return c - '0';      }
             if (c >= 'a' && c <= 'f') { return c - 'a' + 10; }
@@ -108,8 +108,8 @@ private:
 
         for (usize i = 0; i < 16; ++i)
         {
-            const int hi = hex_val(view[HEX_POS[i]]);
-            const int lo = hex_val(view[HEX_POS[i] + 1]);
+            const int hi = HEX_VAL(view[HEX_POS[i]]);
+            const int lo = HEX_VAL(view[HEX_POS[i] + 1]);
             if (hi < 0 || lo < 0)
             {
                 return false;

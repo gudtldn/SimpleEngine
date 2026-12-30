@@ -283,20 +283,20 @@ public:
 
 constexpr LinearColor::LinearColor(const Color& color, bool is_srgb)
 {
-    constexpr f32 inv = 1.0f / 255.0f;
+    constexpr f32 INV = 1.0f / 255.0f;
     if (is_srgb)
     {
         r = detail::SRGB_TO_LINEAR_LUT[color.r];
         g = detail::SRGB_TO_LINEAR_LUT[color.g];
         b = detail::SRGB_TO_LINEAR_LUT[color.b];
-        a = static_cast<f32>(color.a) * inv;
+        a = static_cast<f32>(color.a) * INV;
     }
     else
     {
-        r = static_cast<f32>(color.r) * inv;
-        g = static_cast<f32>(color.g) * inv;
-        b = static_cast<f32>(color.b) * inv;
-        a = static_cast<f32>(color.a) * inv;
+        r = static_cast<f32>(color.r) * INV;
+        g = static_cast<f32>(color.g) * INV;
+        b = static_cast<f32>(color.b) * INV;
+        a = static_cast<f32>(color.a) * INV;
     }
 }
 

@@ -223,8 +223,8 @@ const TypeInfo& EnsureRegistered()
         return *info;
     }
 
-    constexpr TypeId id = TypeId::Of<CleanType>();
-    constexpr StringView name = TypeNameOf<CleanType>();
+    constexpr TypeId ID = TypeId::Of<CleanType>();
+    constexpr StringView NAME = TypeNameOf<CleanType>();
     TypeRegistry& registry = TypeRegistry::Get();
 
     // 동기화 구간 (Slow-path / Registration)
@@ -232,11 +232,11 @@ const TypeInfo& EnsureRegistered()
     std::scoped_lock lock{ RegistrationMutex() };
 
     // 중복 등록, 타 스레드 선점, 순환 참조(재귀 진입) 처리
-    if (const auto existing = registry.Find(id))
+    if (const auto existing = registry.Find(ID))
     {
         const TypeInfo& info = existing.Value();
         SE_ASSERT_RELEASE(
-            info.name == name && info.size == sizeof(CleanType) && info.alignment == alignof(CleanType),
+            info.name == NAME && info.size == sizeof(CleanType) && info.alignment == alignof(CleanType),
             "TypeId collision: a different type is already registered under this id.");
 
         // 등록 중에 찾은 슬롯은 재귀 중인 미완성 슬롯일 수 있으므로 캐싱하지 않음
@@ -251,8 +251,8 @@ const TypeInfo& EnsureRegistered()
     const RegistrationScope scope;
 
     // 재귀 호출 시 Find 및 검증이 가능하도록 슬롯 선점 후 기본 정보 먼저 기입
-    TypeInfo& slot = registry.Emplace(id);
-    slot.name = name;
+    TypeInfo& slot = registry.Emplace(ID);
+    slot.name = NAME;
     slot.size = sizeof(CleanType);
     slot.alignment = alignof(CleanType);
 
