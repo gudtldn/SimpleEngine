@@ -18,6 +18,7 @@
 #include "SimpleEngine/Asset/AssetSubsystem.h"
 #include "SimpleEngine/Asset/DerivedDataCache.h"
 #include "SimpleEngine/Core/Concurrency/JobSystem.h"
+#include "SimpleEngine/Core/Container/FixedArray.h"
 #include "SimpleEngine/Core/Container/HashSet.h"
 #include "SimpleEngine/Core/FileSystem/FileSystem.h"
 #include "SimpleEngine/Core/FileSystem/VFS.h"
@@ -39,7 +40,6 @@
 #include "tracy/Tracy.hpp"
 
 #include <algorithm>
-#include <array>
 
 
 namespace se::editor
@@ -47,7 +47,7 @@ namespace se::editor
 namespace
 {
 /** 에셋을 스캔할 VFS 스킴 목록입니다. */
-constexpr std::array<StringView, 2> SCAN_SCHEMES = { "CoreAssets", "EditorAssets" };
+constexpr FixedArray<StringView, 2> SCAN_SCHEMES = { "CoreAssets", "EditorAssets" };
 
 /** D&D Import 후 백그라운드 Cook을 위한 코루틴 함수 */
 JobTask<void> MakeImportCookTask(EditorAssetSubsystem& self, VPath vpath)
