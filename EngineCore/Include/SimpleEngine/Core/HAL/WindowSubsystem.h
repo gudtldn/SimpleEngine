@@ -24,12 +24,6 @@ struct WindowDesc
     u32 width = 1280;
     u32 height = 720;
     u32 sdl_window_flags = 0;
-
-    // 렌더링 힌트: RenderSubsystem이 on_window_created 콜백에서 소비
-    Optional<SDL_GPUSwapchainComposition> swapchain_composition = NullOpt;
-    Optional<SDL_GPUPresentMode> present_mode = NullOpt;
-    bool enable_hdr = false;
-    bool prefer_linear_color_space = false;
 };
 
 /** Window 생성 에러 */
@@ -124,12 +118,6 @@ public:
 
 public:
     /**
-     * 메인 윈도우의 생성 파라미터를 설정합니다.
-     * Initialize() 전에 호출해야 합니다.
-     */
-    void PrepareWindow(WindowDesc&& window_desc);
-
-    /**
      * 새 윈도우를 생성합니다.
      * 성공 시 on_window_created를 Broadcast합니다.
      * @return 생성된 윈도우의 ID, 또는 실패 시 WindowCreateError
@@ -200,7 +188,6 @@ private:
     void OnSDLEvent(const SDL_Event& event);
 
 private:
-    Optional<WindowDesc> prepared_main_window_desc = NullOpt;
     SDL_WindowID main_window_id = 0;
     SDL_WindowID focused_window_id = 0;
 

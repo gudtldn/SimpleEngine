@@ -111,9 +111,10 @@ void LegacyApplication::Startup(const Optional<Path>& project_file)
     RegisterSubsystems();
     RETURN_IF_FAILED(InitializeEngine());
 
-    // 설정을 읽고 나서 델타 상한을 적용
+    // 설정을 읽고 나서 목표 FPS와 델타 상한을 적용
     {
         const auto performance_settings = Engine::GetConfig().Get<PerformanceSettings>();
+        SetTargetFps(performance_settings.target_fps);
         frame_clock.SetMaxDelta(Duration::FromSeconds(performance_settings.max_delta_seconds));
     }
 
