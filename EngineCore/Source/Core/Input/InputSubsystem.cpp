@@ -55,7 +55,7 @@ void InputSubsystem::Release()
     SDL_QuitSubSystem(SDL_INIT_GAMEPAD);
 }
 
-void InputSubsystem::BeginFrame()
+void InputSubsystem::EndFrame()
 {
     // 현재 상태를 이전 상태로 복사
     previous_keys = current_keys;

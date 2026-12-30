@@ -16,8 +16,8 @@ namespace se
 /**
  * 입력 상태를 관리하는 Subsystem
  *
- * 매 프레임 BeginFrame()을 호출하여 이전 프레임의 입력 상태를 갱신하고,
- * PollEvents() 과정에서 on_sdl_event를 통해 SDL 입력 이벤트를 수신하여, 현재 프레임의 입력 상태를 누적합니다.
+ * on_sdl_event를 통해 SDL 입력 이벤트를 수신하여 현재 프레임의 입력 상태를 누적하고,
+ * 프레임 끝에서 EndFrame()을 호출하여 다음 프레임의 입력을 받을 준비를 합니다.
  */
 class SE_CORE_API InputSubsystem : public LegacySubsystemBase
 {
@@ -35,10 +35,10 @@ public:
 
 public:
     /**
-     * 프레임 시작 시 호출됩니다. PollEvents() 전에 호출되어야 합니다.
-     * 이전 프레임의 현재 상태를 '이전 상태'로 복사하고, 마우스 델타를 초기화합니다.
+     * 현재 상태를 '이전 상태'로 복사하고, 마우스 델타와 휠을 초기화합니다.
+     * 이번 프레임의 입력을 읽는 코드가 모두 끝난 뒤에 호출해야 합니다.
      */
-    void BeginFrame();
+    void EndFrame();
 
 public:
     // Keyboard Event
