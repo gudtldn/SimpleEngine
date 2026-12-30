@@ -30,15 +30,15 @@
   - 이런식으로 핸들러를 등록해서, Assert는 Dispatch만 하고
   - 핸들러를 등록할 때, 재귀를 방지하기 위해서 `thread_local bool is_asserting = false;`이런거 사용
 
-- [ ] ConfigFile 나머지 할 일
+- [ ] Config 나머지 할 일
   - [ ] Config 변경 알림 시스템 (Observer 패턴 — Save 시 다른 패널에 자동 반영)
-  - [ ] Project 별 설정 파일 분리 (Editor Settings vs Project Settings)
+  - [x] Project 별 설정 파일 분리 (엔진, 프로젝트, 개인 레이어)
   - [x] 리플렉션 기반 자동 Settings UI 생성 (TypeInfo 순회)
   - [x] `EditorConsolePanel`에서 `ConsoleSettings` 직접 읽어 동작 반영
   - [x] `AssetsBrowserPanel`에서 `AssetBrowserSettings` 직접 읽어 레이아웃 반영 → 불필요 설정 제거
   - [x] `EditorUISubsystem`에서 `EditorUISettings` (폰트/테마) 반영
   - [x] EngineConfig / EditorConfig 분리
-  - [x] ConfigFile 캐싱 (동일 파일 중복 읽기 방지)
+  - [x] 설정 파일 캐싱 (동일 파일 중복 읽기 방지)
   - [x] VFS 마운트를 EngineConfig.toml에서 읽기
 
 - [ ] 비동기 아키텍처에 협동적 취소 메커니즘 추가 고려
