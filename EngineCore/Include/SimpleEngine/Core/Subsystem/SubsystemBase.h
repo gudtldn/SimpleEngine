@@ -14,6 +14,34 @@ namespace se
 // forward declaration
 class Application;
 class FrameScheduler;
+class SubsystemBase;
+
+namespace detail
+{
+/** 검사를 통과한 의존 목록 */
+template <typename... Subsystems>
+struct DependencyList
+{
+    static_assert(
+        (requires { sizeof(Subsystems); } && ...),
+        "Dependencies: include the header of every required subsystem. If it is already included, the headers require each other or the subsystem requires itself."
+    );
+    static_assert(
+        (std::derived_from<Subsystems, SubsystemBase> && ...),
+        "Dependencies: every type must be a subsystem"
+    );
+    static_assert(
+        traits::IsUnique<traits::TypeList<Subsystems...>>,
+        "Dependencies: duplicate type"
+    );
+
+    using Type = DependencyList;
+};
+} // namespace detail
+
+/** Requires에 적을 의존 목록을 만듭니다. */
+template <typename... Subsystems>
+using Dependencies = detail::DependencyList<Subsystems...>::Type;
 
 /**
  * Subsystem의 기반 클래스
@@ -25,7 +53,7 @@ class SE_CORE_API SubsystemBase
 public:
     SE_RTTI_ROOT();
 
-    using Requires = traits::TypeList<>;
+    using Requires = Dependencies<>;
 
     SubsystemBase() = default;
     virtual ~SubsystemBase() = default;

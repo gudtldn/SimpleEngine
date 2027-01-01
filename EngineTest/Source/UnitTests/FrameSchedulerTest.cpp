@@ -34,7 +34,7 @@ class FakeViewport final : public SubsystemBase
 public:
     SE_RTTI(FakeViewport)
 
-    using Requires = traits::TypeList<FakeWindow>;
+    using Requires = Dependencies<FakeWindow>;
 
     bool Initialize() override { return true; }
     void Release() override {}
