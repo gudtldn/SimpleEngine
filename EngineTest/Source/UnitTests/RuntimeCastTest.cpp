@@ -52,7 +52,7 @@ public:
     SE_RTTI(TransientBuffer)
 };
 
-/** LegacySubsystemBase + IUpdatable 패턴을 재현하는 인터페이스입니다. */
+/** 클래스와 인터페이스를 함께 상속하는 패턴을 재현하는 인터페이스입니다. */
 class ITickable
 {
 public:

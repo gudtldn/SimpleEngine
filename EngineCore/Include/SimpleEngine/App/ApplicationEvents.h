@@ -9,7 +9,7 @@
 namespace se
 {
 /**
- * SDL 이벤트 폴링 및 브로드캐스팅을 담당하는 앱 이벤트
+ * SDL 이벤트를 구독자에게 Broadcast하는 앱 이벤트
  */
 class SE_CORE_API ApplicationEvents
 {
@@ -28,10 +28,6 @@ public:
 
     /** SDL 이벤트 시스템을 해제합니다. */
     void Release();
-
-    /** 매 프레임 호출하여 SDL 이벤트를 폴링하고 Delegate를 Broadcast합니다. */
-    [[deprecated("Use se::Run, or poll SDL events and pass each one to HandleEvent().")]]
-    void PollEvents();
 
     /** SDL 이벤트를 Broadcast합니다. */
     void HandleEvent(const SDL_Event& event);

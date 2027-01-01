@@ -20,16 +20,6 @@ void ApplicationEvents::Release()
     SDL_QuitSubSystem(SDL_INIT_EVENTS);
 }
 
-// ReSharper disable once CppMemberFunctionMayBeConst
-void ApplicationEvents::PollEvents() // NOLINT(*-make-member-function-const)
-{
-    SDL_Event event;
-    while (SDL_PollEvent(&event))
-    {
-        HandleEvent(event);
-    }
-}
-
 void ApplicationEvents::HandleEvent(const SDL_Event& event)
 {
     on_sdl_event.Broadcast(event);
