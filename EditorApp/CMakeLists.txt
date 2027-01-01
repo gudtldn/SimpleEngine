@@ -9,9 +9,6 @@ target_link_libraries(EditorApp PRIVATE
 
         # Editor DLL (EngineCore가 PUBLIC으로 전파됨)
         Editor
-
-        # SDL3 (SDL_SetAppMetadata 사용)
-        SDL3::SDL3
 )
 
 # D3D12 GPU 디버그 마커를 위한 WinPixEventRuntime.dll 복사 (Windows 전용)

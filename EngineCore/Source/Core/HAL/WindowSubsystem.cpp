@@ -1,19 +1,19 @@
 ﻿#include "SimpleEngine/Core/HAL/WindowSubsystem.h"
 
+#include "SimpleEngine/App/Application.h"
 #include "SimpleEngine/App/ApplicationEvents.h"
 #include "SimpleEngine/Core/Config/Config.h"
-#include "SimpleEngine/Core/Engine/Engine.h"
 #include "SimpleEngine/Core/HAL/WindowSettings.h"
 #include "SimpleEngine/Core/Logging/Logging.h"
 #include "SimpleEngine/Core/Reflection/ReflectMacros.h"
-#include "SimpleEngine/Core/Subsystem/Legacy/SubsystemRegistration.h"
+#include "SimpleEngine/Core/Subsystem/SubsystemRegistration.h"
 
 #include <ranges>
 
 
 namespace se
 {
-SE_REGISTER_LEGACY_SUBSYSTEM(WindowSubsystem);
+SE_REGISTER_SUBSYSTEM(WindowSubsystem);
 
 namespace
 {
@@ -46,21 +46,14 @@ bool WindowSubsystem::Initialize()
     ConsoleLog(ELogLevel::Info, "SDL_InitSubSystem(VIDEO) succeeded");
 
     // raw SDL 이벤트를 구독
-    if (ApplicationEvents* events = Engine::Get().GetApplicationEvents())
+    sdl_event_handle = GetApplication().GetEvents().on_sdl_event.Add([this](const SDL_Event& event)
     {
-        sdl_event_handle = events->on_sdl_event.Add([this](const SDL_Event& event)
-        {
-            OnSDLEvent(event);
-        });
-    }
-    else
-    {
-        ConsoleLog(ELogLevel::Warning, "WindowSubsystem: ApplicationEvents is not set, SDL events are not subscribed");
-    }
+        OnSDLEvent(event);
+    });
 
     ConsoleLog(ELogLevel::Info, "Creating main window...");
 
-    const auto window_result = CreateWindow(MakeMainWindowDesc(Engine::GetConfig().Get<WindowSettings>()));
+    const auto window_result = CreateWindow(MakeMainWindowDesc(GetApplication().GetConfig().Get<WindowSettings>()));
     if (!window_result)
     {
         ConsoleLog(ELogLevel::Error, "{}", window_result.Error().What());
@@ -230,6 +223,14 @@ void WindowSubsystem::OnSDLEvent(const SDL_Event& event)
 
     case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
         on_window_close_requested.Broadcast(event.window.windowID);
+        if (event.window.windowID == main_window_id)
+        {
+            GetApplication().RequestQuit();
+        }
+        else
+        {
+            DestroyWindow(event.window.windowID);
+        }
         break;
 
     default:
@@ -252,7 +253,7 @@ SE_REFLECT_BEGIN(se::WindowEntry)
 SE_REFLECT_END()
 
 SE_REFLECT_BEGIN(se::WindowSubsystem)
-    SE_BASE(se::LegacySubsystemBase)
+    SE_BASE(se::SubsystemBase)
     SE_FIELD(on_window_created)
     SE_FIELD(on_window_destroyed)
     SE_FIELD(on_window_focus_gained)

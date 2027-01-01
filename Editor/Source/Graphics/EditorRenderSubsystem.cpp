@@ -4,100 +4,82 @@
 
 #include "SimpleEditor/Gizmo/GizmoPass.h"
 #include "SimpleEditor/Gizmo/GizmoPickPass.h"
-#include "SimpleEditor/UI/EditorUISubsystem.h"
-#include "SimpleEditor/UI/EditorViewportSubsystem.h"
 #include "SimpleEditor/WorldGrid/WorldGridPass.h"
 
+#include "SimpleEngine/App/Application.h"
 #include "SimpleEngine/Asset/AssetPool.h"
 #include "SimpleEngine/Asset/AssetRegistry.h"
-#include "SimpleEngine/Asset/AssetSubsystem.h"
 #include "SimpleEngine/Asset/BuiltinAssets.h"
 #include "SimpleEngine/Asset/Types/MaterialInstance.h"
 #include "SimpleEngine/Asset/Types/MeshTypes.h"
 #include "SimpleEngine/Asset/Types/Texture2D.h"
-#include "SimpleEngine/Core/Engine/Engine.h"
 #include "SimpleEngine/Core/Logging/Logging.h"
 #include "SimpleEngine/Core/Reflection/ReflectMacros.h"
-#include "SimpleEngine/Core/Subsystem/Legacy/SubsystemRegistration.h"
+#include "SimpleEngine/Core/Subsystem/FrameScheduler.h"
+#include "SimpleEngine/Core/Subsystem/SubsystemRegistration.h"
 #include "SimpleEngine/Core/Time/FrameClock.h"
-#include "SimpleEngine/ECS/EntitySubsystem.h"
 #include "SimpleEngine/ECS/Components/GlobalTransformComponent.h"
 #include "SimpleEngine/ECS/Components/StaticMeshComponent.h"
 #include "SimpleEngine/Graphics/MeshPrimitives.h"
-#include "SimpleEngine/Graphics/RenderSubsystem.h"
 #include "SimpleEngine/Graphics/RenderPass/DebugLinePass.h"
 #include "SimpleEngine/Graphics/RenderPass/ForwardScenePass.h"
 #include "SimpleEngine/Graphics/Scene/CollectDrawData.h"
 #include "SimpleEngine/Graphics/View/FramePacket.h"
-#include "SimpleEngine/Utility/SubsystemUtils.h"
+
+#include "tracy/Tracy.hpp"
 
 #include <ranges>
 
 
 namespace se::editor
 {
-SE_REGISTER_LEGACY_SUBSYSTEM(EditorRenderSubsystem)
-    .DependsOn<
-        AssetSubsystem,
-        RenderSubsystem,
-        EntitySubsystem,
-        EditorViewportSubsystem,
-        EditorUISubsystem
-    >();
-
-bool EditorRenderSubsystem::Initialize()
-{
-    frame_clock = Engine::Get().GetFrameClock();
-    if (!frame_clock)
-    {
-        ConsoleLog(ELogLevel::Error, "EditorRenderSubsystem: FrameClock is not set");
-        return false;
-    }
-
-    asset_subsystem = &GetSubsystemChecked<AssetSubsystem>();
-    render_subsystem = &GetSubsystemChecked<RenderSubsystem>();
-    entity_subsystem = &GetSubsystemChecked<const EntitySubsystem>();
-    viewport_subsystem = &GetSubsystemChecked<EditorViewportSubsystem>();
-    ui_subsystem = &GetSubsystemChecked<const EditorUISubsystem>();
-    return true;
-}
+SE_REGISTER_SUBSYSTEM(EditorRenderSubsystem);
 
 void EditorRenderSubsystem::Release()
 {
-    frame_clock = nullptr;
-    asset_subsystem = nullptr;
-    render_subsystem = nullptr;
-    entity_subsystem = nullptr;
-    viewport_subsystem = nullptr;
-    ui_subsystem = nullptr;
+    // 제출한 프레임이 쓰는 텍스처와 버퍼를 다른 서브시스템이 해제하기 전에 GPU 작업이 끝나기를 기다림
+    SDL_WaitForGPUIdle(GetRequired<RenderSubsystem>().GetRenderDevice().GetRawDevice());
+}
+
+void EditorRenderSubsystem::RegisterFrameSchedule(FrameScheduler& scheduler)
+{
+    scheduler.Add(EFramePhase::Render, [this] { Render(); });
 }
 
 void EditorRenderSubsystem::Render()
 {
-    ViewportGizmo& gizmo = viewport_subsystem->GetGizmo();
-    ViewportPicker& picker = viewport_subsystem->GetPicker();
+    ZoneScoped;
+
+    AssetSubsystem& asset_subsystem = GetRequired<AssetSubsystem>();
+    RenderSubsystem& render_subsystem = GetRequired<RenderSubsystem>();
+    const EntitySubsystem& entity_subsystem = GetRequired<EntitySubsystem>();
+    EditorViewportSubsystem& viewport_subsystem = GetRequired<EditorViewportSubsystem>();
+    const EditorUISubsystem& ui_subsystem = GetRequired<EditorUISubsystem>();
+
+    ViewportGizmo& gizmo = viewport_subsystem.GetGizmo();
+    ViewportPicker& picker = viewport_subsystem.GetPicker();
 
     // 기즈모 업데이트: Clear + 선택된 엔티티에 대한 기즈모 렌더링
-    gizmo.DrawGizmos(*viewport_subsystem);
+    gizmo.DrawGizmos(viewport_subsystem);
 
     // FramePacket 조립
     se::FramePacket frame_packet;
-    frame_packet.frame_number = frame_clock->GetFrameIndex();
+    frame_packet.frame_number = GetApplication().GetFrameClock().GetFrameIndex();
 
     // 게임 스레드에서 뷰포트별 렌더 데이터 스냅샷 수집
     Array<ViewportRenderInput> viewport_inputs;
-    viewport_inputs.Reserve(viewport_subsystem->GetViewports().Len());
+    viewport_inputs.Reserve(viewport_subsystem.GetViewports().Len());
 
     // ViewportPicker는 entity_id 텍스처를 하나만 소유하므로 프레임당 한 뷰포트에서만 피킹하도록
     bool entity_pick_assigned = false;
-    for (const auto& [viewport_id, state] : viewport_subsystem->GetViewports())
+    for (const auto& [viewport_id, state] : viewport_subsystem.GetViewports())
     {
-        if (!ui_subsystem->GetPanel(viewport_id)->IsVisible())
+        if (!ui_subsystem.GetPanel(viewport_id)->IsVisible())
         {
             continue;
         }
 
-        const auto tex_resource = render_subsystem->GetRenderDevice().GetTexture(state.color_texture);
+        const auto tex_resource = render_subsystem.GetRenderDevice().GetTexture(state.color_texture);
         if (!tex_resource)
         {
             continue;
@@ -106,7 +88,7 @@ void EditorRenderSubsystem::Render()
         const bool need_entity_pick =
             !entity_pick_assigned
             && state.is_hovered
-            && !viewport_subsystem->IsAnyCameraActive()
+            && !viewport_subsystem.IsAnyCameraActive()
             && !gizmo.IsDragging();
 
         SDL_GPUTexture* entity_id_tex = nullptr;
@@ -124,7 +106,7 @@ void EditorRenderSubsystem::Render()
 
         const bool show_gizmo_pick_pass =
             state.is_hovered
-            && !viewport_subsystem->IsAnyCameraActive()
+            && !viewport_subsystem.IsAnyCameraActive()
             && !gizmo.IsDragging()
             && gizmo.GetPickTexture() != nullptr;
 
@@ -146,26 +128,26 @@ void EditorRenderSubsystem::Render()
     }
 
     // SceneDrawData 수집
-    frame_packet.scene_draw_data = se::CollectDrawData(entity_subsystem->GetMainWorld().GetWorld(), frame_packet.render_views, *asset_subsystem, render_subsystem->GetResourceManager());
+    frame_packet.scene_draw_data = se::CollectDrawData(entity_subsystem.GetMainWorld().GetWorld(), frame_packet.render_views, asset_subsystem, render_subsystem.GetResourceManager());
 
     // AABB 시각화: AABB 플래그가 켜진 뷰포트가 하나라도 있으면 모든 StaticMesh에 박스 표시
     {
-        const bool any_aabb = std::ranges::any_of(viewport_subsystem->GetViewports() | std::views::values, [](const ViewportState& state)
+        const bool any_aabb = std::ranges::any_of(viewport_subsystem.GetViewports() | std::views::values, [](const ViewportState& state)
         {
             return state.render_view.show_flags.IsSet(EShowFlag::AABB);
         });
 
         if (any_aabb)
         {
-            const World& world = entity_subsystem->GetMainWorld().GetWorld();
+            const World& world = entity_subsystem.GetMainWorld().GetWorld();
             const Query query = world.CreateQuery<Entity, const GlobalTransformComponent&, const StaticMeshComponent&>();
 
             for (const auto [entity, tf, mc] : query)
             {
-                AssetHandle<StaticMesh> mesh = asset_subsystem->Find<StaticMesh>(mc.mesh_id);
+                AssetHandle<StaticMesh> mesh = asset_subsystem.Find<StaticMesh>(mc.mesh_id);
                 if (mesh && mesh->bounds.IsValid())
                 {
-                    render_subsystem->GetDebugLines().DrawAABB(mesh->bounds, tf.value, LinearColor{ 0.f, 1.f, 0.f, 1.f });
+                    render_subsystem.GetDebugLines().DrawAABB(mesh->bounds, tf.value, LinearColor{ 0.f, 1.f, 0.f, 1.f });
                 }
             }
         }
@@ -178,17 +160,17 @@ void EditorRenderSubsystem::Render()
     // - Defragmentation 구현 후: ECS에서 참조되지 않는 mesh_id를 주기적으로 스캔하여 UnloadMesh() 호출
     // - 씬 전환 시: GpuResourceManager 전체 리셋 고려
 
-    const se::GpuResourceManager& gpu_manager = render_subsystem->GetResourceManager();
-    const se::SamplerCache& sampler_cache = render_subsystem->GetSamplerCache();
+    const se::GpuResourceManager& gpu_manager = render_subsystem.GetResourceManager();
+    const se::SamplerCache& sampler_cache = render_subsystem.GetSamplerCache();
 
     // RenderFrame 람다 내에서 패스 조립
-    render_subsystem->RenderFrame(
+    render_subsystem.RenderFrame(
         // GPU Resource Upload
         [&](SDL_GPUCommandBuffer* cmd)
         {
             ExecuteGpuUploads(cmd, frame_packet);
 
-            render_subsystem->GetDebugLines().UploadToGpu(cmd);
+            render_subsystem.GetDebugLines().UploadToGpu(cmd);
 
             for (const ViewportRenderInput& input : viewport_inputs)
             {
@@ -247,7 +229,7 @@ void EditorRenderSubsystem::Render()
 
                 // Debug Line 렌더링
                 builder.AddPass<se::DebugLinePass>(
-                    render_subsystem->GetDebugLines(), render_view, color_handle, depth_handle
+                    render_subsystem.GetDebugLines(), render_view, color_handle, depth_handle
                 );
 
                 // 기즈모 렌더링
@@ -279,7 +261,7 @@ void EditorRenderSubsystem::Render()
     gizmo.PerformPick();
 
     // GPU Readback: entity pick 텍스처에서 커서 아래 Entity ID 판정
-    if (const auto hovered_info = viewport_subsystem->GetHoveredViewportInfo())
+    if (const auto hovered_info = viewport_subsystem.GetHoveredViewportInfo())
     {
         picker.PerformPick(hovered_info->cursor_viewport_pos);
     }
@@ -288,8 +270,9 @@ void EditorRenderSubsystem::Render()
 // TODO: 장기적으로 RenderGraph의 Transfer Pass로 통합 예정
 void EditorRenderSubsystem::PrepareGpuUploads(FramePacket& fp) const
 {
-    GpuResourceManager& gpu_manager = render_subsystem->GetResourceManager();
-    const AssetRegistry& registry = asset_subsystem->GetRegistry();
+    AssetSubsystem& asset_subsystem = GetRequired<AssetSubsystem>();
+    GpuResourceManager& gpu_manager = GetRequired<RenderSubsystem>().GetResourceManager();
+    const AssetRegistry& registry = asset_subsystem.GetRegistry();
 
     // 텍스처 중복 업로드 방지 (White1x1은 항상 별도 처리하므로 미리 삽입)
     HashSet<AssetId> queued_textures;
@@ -331,7 +314,7 @@ void EditorRenderSubsystem::PrepareGpuUploads(FramePacket& fp) const
 
             // Reimport 감지
             gpu_manager.UnloadMesh(mesh_id);
-            asset_subsystem->GetPool().Remove(mesh_id); // TODO: Scene에 로드된 Mesh가 있는 상태에서 Reimport하면 터짐
+            asset_subsystem.GetPool().Remove(mesh_id); // TODO: Scene에 로드된 Mesh가 있는 상태에서 Reimport하면 터짐
             is_reimport = true;
         }
 
@@ -381,13 +364,13 @@ void EditorRenderSubsystem::PrepareGpuUploads(FramePacket& fp) const
     for (const auto& [mesh_id, info] : pending_meshes)
     {
         // Load()를 호출하여 DDC에서 역직렬화 수행 및 Pool 등록 (동기/비동기 블로킹)
-        AssetHandle<StaticMesh> fresh_handle = asset_subsystem->Load<StaticMesh>(info.path);
+        AssetHandle<StaticMesh> fresh_handle = asset_subsystem.Load<StaticMesh>(info.path);
         if (fresh_handle && !fresh_handle->vertices.IsEmpty())
         {
             // default_materials중 아직 로드되지 않은 MaterialInstance를 cascade큐에 추가
             for (const AssetId& mat_id : fresh_handle->default_materials)
             {
-                if (mat_id.IsValid() && !asset_subsystem->Find<MaterialInstance>(mat_id))
+                if (mat_id.IsValid() && !asset_subsystem.Find<MaterialInstance>(mat_id))
                 {
                     pending_material_instances.Insert(mat_id);
                 }
@@ -405,7 +388,7 @@ void EditorRenderSubsystem::PrepareGpuUploads(FramePacket& fp) const
     // CollectDrawData에서 Find 실패한 것 + 새로 로드된 메시의 default_materials 통합 처리
     for (const AssetId& mat_id : fp.scene_draw_data.requested_material_instances)
     {
-        if (mat_id.IsValid() && !asset_subsystem->Find<MaterialInstance>(mat_id))
+        if (mat_id.IsValid() && !asset_subsystem.Find<MaterialInstance>(mat_id))
         {
             pending_material_instances.Insert(mat_id);
         }
@@ -419,7 +402,7 @@ void EditorRenderSubsystem::PrepareGpuUploads(FramePacket& fp) const
             continue;
         }
 
-        AssetHandle<MaterialInstance> inst = asset_subsystem->Load<MaterialInstance>(mat_path);
+        AssetHandle<MaterialInstance> inst = asset_subsystem.Load<MaterialInstance>(mat_path);
         if (!inst)
         {
             continue;
@@ -443,7 +426,7 @@ void EditorRenderSubsystem::PrepareGpuUploads(FramePacket& fp) const
                 continue;
             }
 
-            if (AssetHandle<Texture2D> tex = asset_subsystem->Load<Texture2D>(tex_path))
+            if (AssetHandle<Texture2D> tex = asset_subsystem.Load<Texture2D>(tex_path))
             {
                 queued_textures.Insert(tex_id);
                 fp.texture_upload_requests.Push({ .texture_id = tex_id, .handle = std::move(tex) });
@@ -455,7 +438,7 @@ void EditorRenderSubsystem::PrepareGpuUploads(FramePacket& fp) const
     // White1x1 빌트인 보장
     if (!gpu_manager.GetTexture(builtin_assets::White1x1).HasValue())
     {
-        if (AssetHandle<Texture2D> handle = asset_subsystem->Find<Texture2D>(builtin_assets::White1x1))
+        if (AssetHandle<Texture2D> handle = asset_subsystem.Find<Texture2D>(builtin_assets::White1x1))
         {
             fp.texture_upload_requests.Push({
                 .texture_id = builtin_assets::White1x1,
@@ -473,7 +456,7 @@ void EditorRenderSubsystem::PrepareGpuUploads(FramePacket& fp) const
         }
         if (!gpu_manager.GetTexture(binding.texture_id).HasValue())
         {
-            if (AssetHandle<Texture2D> handle = asset_subsystem->Find<Texture2D>(binding.texture_id))
+            if (AssetHandle<Texture2D> handle = asset_subsystem.Find<Texture2D>(binding.texture_id))
             {
                 queued_textures.Insert(binding.texture_id);
                 fp.texture_upload_requests.Push({
@@ -487,7 +470,7 @@ void EditorRenderSubsystem::PrepareGpuUploads(FramePacket& fp) const
 
 void EditorRenderSubsystem::ExecuteGpuUploads(SDL_GPUCommandBuffer* cmd, const FramePacket& fp) const
 {
-    GpuResourceManager& gpu_manager = render_subsystem->GetResourceManager();
+    GpuResourceManager& gpu_manager = GetRequired<RenderSubsystem>().GetResourceManager();
 
     for (const MeshUploadRequest& request : fp.mesh_upload_requests)
     {
@@ -524,11 +507,5 @@ void EditorRenderSubsystem::ExecuteGpuUploads(SDL_GPUCommandBuffer* cmd, const F
 
 
 SE_REFLECT_BEGIN(se::editor::EditorRenderSubsystem)
-    SE_BASE(se::LegacySubsystemBase)
-    SE_FIELD(frame_clock)
-    SE_FIELD(asset_subsystem)
-    SE_FIELD(render_subsystem)
-    SE_FIELD(entity_subsystem)
-    SE_FIELD(viewport_subsystem)
-    SE_FIELD(ui_subsystem)
+    SE_BASE(se::SubsystemBase)
 SE_REFLECT_END()

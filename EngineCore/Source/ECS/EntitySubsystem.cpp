@@ -1,15 +1,19 @@
 #include "SimpleEngine/ECS/EntitySubsystem.h"
 
+#include "SimpleEngine/App/Application.h"
 #include "SimpleEngine/Core/Reflection/ReflectMacros.h"
-#include "SimpleEngine/Core/Subsystem/Legacy/SubsystemRegistration.h"
+#include "SimpleEngine/Core/Subsystem/FrameScheduler.h"
+#include "SimpleEngine/Core/Subsystem/SubsystemRegistration.h"
 #include "SimpleEngine/ECS/ECSRegistry.h"
+
+#include "tracy/Tracy.hpp"
 
 #include <ranges>
 
 
 namespace se
 {
-SE_REGISTER_LEGACY_SUBSYSTEM(EntitySubsystem);
+SE_REGISTER_SUBSYSTEM(EntitySubsystem);
 
 bool EntitySubsystem::Initialize()
 {
@@ -22,8 +26,16 @@ void EntitySubsystem::Release()
     worlds.Clear();
 }
 
-void EntitySubsystem::Update(f64 delta_time)
+void EntitySubsystem::RegisterFrameSchedule(FrameScheduler& scheduler)
 {
+    scheduler.Add(EFramePhase::Update, [this] { Update(); });
+}
+
+void EntitySubsystem::Update()
+{
+    ZoneScoped;
+
+    const f64 delta_time = GetApplication().GetFrameClock().GetDelta().AsSeconds();
     for (WorldContext& ctx : worlds | std::views::values)
     {
         ctx.RunAll(delta_time);
@@ -79,7 +91,6 @@ const StringName& EntitySubsystem::GetMainWorldName()
 
 
 SE_REFLECT_BEGIN(se::EntitySubsystem)
-    SE_BASE(se::LegacySubsystemBase)
-    SE_BASE(se::IUpdatable)
+    SE_BASE(se::SubsystemBase)
     SE_FIELD(worlds)
 SE_REFLECT_END()

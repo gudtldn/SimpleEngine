@@ -13,6 +13,8 @@
 #include "SimpleEditor/Asset/Pipeline/Translators/AssimpTranslator.h"
 #include "SimpleEditor/UI/PropertyDrawer/PropertyDrawer.h"
 
+#include "SimpleEngine/App/Application.h"
+#include "SimpleEngine/App/ApplicationEvents.h"
 #include "SimpleEngine/Asset/AssetMetadata.h"
 #include "SimpleEngine/Asset/AssetRegistry.h"
 #include "SimpleEngine/Asset/AssetSubsystem.h"
@@ -22,20 +24,16 @@
 #include "SimpleEngine/Core/Container/HashSet.h"
 #include "SimpleEngine/Core/FileSystem/FileSystem.h"
 #include "SimpleEngine/Core/FileSystem/VFS.h"
-#include "SimpleEngine/App/ApplicationEvents.h"
-#include "SimpleEngine/Core/Engine/Engine.h"
-#include "SimpleEngine/Core/Input/InputSubsystem.h"
 #include "SimpleEngine/Core/Logging/Logging.h"
 #include "SimpleEngine/Core/Reflection/ReflectMacros.h"
 #include "SimpleEngine/Core/Reflection/Rtti.h"
 #include "SimpleEngine/Core/Reflection/TypeRecordRegistry.h"
 #include "SimpleEngine/Core/Reflection/TypeRegistry.h"
 #include "SimpleEngine/Core/Reflection/ValueOpsRegistry.h"
-#include "SimpleEngine/Core/Subsystem/Legacy/SubsystemRegistration.h"
-#include "SimpleEngine/Graphics/RenderSubsystem.h"
+#include "SimpleEngine/Core/Subsystem/FrameScheduler.h"
+#include "SimpleEngine/Core/Subsystem/SubsystemRegistration.h"
 #include "SimpleEngine/Utility/ScopedTimer.h"
 #include "SimpleEngine/Utility/SHA256.h"
-#include "SimpleEngine/Utility/SubsystemUtils.h"
 
 #include "tracy/Tracy.hpp"
 
@@ -86,11 +84,7 @@ JobTask<void> MakeCookTask(EditorAssetSubsystem& self, VPath vpath, std::atomic<
 } // namespace
 
 
-SE_REGISTER_LEGACY_SUBSYSTEM(EditorAssetSubsystem)
-    .DependsOn<se::AssetSubsystem>()
-    .DependsOn<se::RenderSubsystem>()
-    .DependsOn<se::InputSubsystem>()
-    .UpdateDependsOn<se::InputSubsystem>();
+SE_REGISTER_SUBSYSTEM(EditorAssetSubsystem);
 
 
 EditorAssetSubsystem::EditorAssetSubsystem() = default;
@@ -98,10 +92,10 @@ EditorAssetSubsystem::~EditorAssetSubsystem() = default;
 
 bool EditorAssetSubsystem::Initialize()
 {
-    asset_subsystem = &GetSubsystemChecked<AssetSubsystem>();
-    input_subsystem = &GetSubsystemChecked<InputSubsystem>();
+    AssetSubsystem& asset_subsystem = GetRequired<AssetSubsystem>();
+
     file_watcher.Start();
-    shader_recompiler.Initialize(asset_subsystem->GetDDC(), GetSubsystemChecked<RenderSubsystem>());
+    shader_recompiler.Initialize(asset_subsystem.GetDDC(), GetRequired<RenderSubsystem>());
 
     {
         // Create AssetImporter Instance
@@ -112,7 +106,7 @@ bool EditorAssetSubsystem::Initialize()
 
         // Register Factories
         importer->RegisterFactory<Texture2DFactory>();
-        importer->RegisterFactory<MaterialInstanceFactory>(*asset_subsystem);
+        importer->RegisterFactory<MaterialInstanceFactory>(asset_subsystem);
         importer->RegisterFactory<StaticMeshFactory>();
     }
 
@@ -122,7 +116,7 @@ bool EditorAssetSubsystem::Initialize()
         profile.Emplace<MeshImportSettings>();
     });
 
-    asset_subsystem->SetDDCMissHandler([this](AssetSubsystem&, const VPath& file_vpath) -> bool
+    asset_subsystem.SetDDCMissHandler([this](AssetSubsystem&, const VPath& file_vpath) -> bool
     {
         return CookAsset(file_vpath);
     });
@@ -146,7 +140,7 @@ bool EditorAssetSubsystem::Initialize()
     // === 삭제된 파일 감지 (Hot Start 전용) ===
     if (is_hot_start)
     {
-        AssetRegistry& registry = asset_subsystem->GetRegistry();
+        AssetRegistry& registry = asset_subsystem.GetRegistry();
 
         Array<VPath> orphaned;
         registry.VisitAllPaths([&all_found_vpaths, &orphaned](const VPath& registered_vpath)
@@ -188,17 +182,10 @@ bool EditorAssetSubsystem::Initialize()
     BuildDependencyGraph();
 
     // OS 파일 드롭 이벤트 구독
-    if (ApplicationEvents* events = Engine::Get().GetApplicationEvents())
+    file_drop_handle = GetApplication().GetEvents().on_file_dropped.Add([this](const Path& file_path)
     {
-        file_drop_handle = events->on_file_dropped.Add([this](const Path& file_path)
-        {
-            ImportExternalFile(file_path);
-        });
-    }
-    else
-    {
-        ConsoleLog(ELogLevel::Warning, "EditorAssetSubsystem: ApplicationEvents is not set, file drop events are not subscribed");
-    }
+        ImportExternalFile(file_path);
+    });
 
     // PropertyPanel D&D용 AssetDropResolver 등록
     DrawerRegistry::Get().SetAssetDropResolver([this](const char* dropped_path) -> AssetId
@@ -211,7 +198,7 @@ bool EditorAssetSubsystem::Initialize()
             return {};
         }
 
-        const AssetRegistry& registry = asset_subsystem->GetRegistry();
+        const AssetRegistry& registry = GetRequired<AssetSubsystem>().GetRegistry();
         const Array<AssetId> assets = registry.GetAssetsInFile(*file_vpath_opt);
         if (assets.IsEmpty())
         {
@@ -234,18 +221,21 @@ void EditorAssetSubsystem::Release()
     // AssetDropResolver 해제
     DrawerRegistry::Get().SetAssetDropResolver(nullptr);
 
-    if (asset_subsystem)
-    {
-        asset_subsystem->SetDDCMissHandler(nullptr);
-    }
+    GetRequired<AssetSubsystem>().SetDDCMissHandler(nullptr);
     importer.reset();
     shader_recompiler.Release();
-    input_subsystem = nullptr;
 }
 
-void EditorAssetSubsystem::Update(f64 /*delta_time*/)
+void EditorAssetSubsystem::RegisterFrameSchedule(FrameScheduler& scheduler)
 {
-    shader_recompiler.Update(*input_subsystem);
+    scheduler.Add(EFramePhase::Update, [this] { Update(); });
+}
+
+void EditorAssetSubsystem::Update()
+{
+    ZoneScoped;
+
+    shader_recompiler.Update(GetRequired<InputSubsystem>());
 }
 
 void EditorAssetSubsystem::ScanWorkspace(const Path& root_path, HashSet<VPath>& inout_found_vpaths)
@@ -596,8 +586,9 @@ bool EditorAssetSubsystem::CookAsset(const VPath& file_vpath)
         stack_opt.Emplace(std::move(stack));
     }
 
-    AssetRegistry& registry = asset_subsystem->GetRegistry();
-    DerivedDataCache& ddc = asset_subsystem->GetDDC();
+    AssetSubsystem& asset_subsystem = GetRequired<AssetSubsystem>();
+    AssetRegistry& registry = asset_subsystem.GetRegistry();
+    DerivedDataCache& ddc = asset_subsystem.GetDDC();
 
     // MetaFileContent 갱신 준비
     MetaFileContent updated_content = std::move(meta_content_opt).ValueOrDefault();
@@ -790,7 +781,7 @@ void EditorAssetSubsystem::RegisterFromMeta(const VPath& source_vpath, const Ass
 {
     ZoneScopedN("EditorAssetSubsystem::RegisterFromMeta");
 
-    AssetRegistry& registry = asset_subsystem->GetRegistry();
+    AssetRegistry& registry = GetRequired<AssetSubsystem>().GetRegistry();
 
     // Sub-asset 목록이 비어있으면 아직 Import가 안 된 상태이므로 스킵
     if (meta.sub_assets.IsEmpty())
@@ -856,7 +847,7 @@ void EditorAssetSubsystem::SaveRegistrySnapshot()
 {
     ZoneScopedN("EditorAssetSubsystem::SaveRegistrySnapshot");
 
-    const AssetRegistry& registry = asset_subsystem->GetRegistry();
+    const AssetRegistry& registry = GetRequired<AssetSubsystem>().GetRegistry();
     const VPath snapshot_vpath = GetRegistrySnapshotVPath();
     const Path snapshot_path = VFS::ToPath(snapshot_vpath);
     if (snapshot_path.IsEmpty())
@@ -882,7 +873,7 @@ bool EditorAssetSubsystem::LoadRegistrySnapshot()
         return false;
     }
 
-    return asset_subsystem->GetRegistry().LoadFromFile(*snapshot_path_opt);
+    return GetRequired<AssetSubsystem>().GetRegistry().LoadFromFile(*snapshot_path_opt);
 }
 
 VPath EditorAssetSubsystem::GetRegistrySnapshotVPath()
@@ -894,7 +885,7 @@ void EditorAssetSubsystem::BuildDependencyGraph()
 {
     ZoneScopedN("EditorAssetSubsystem::BuildDependencyGraph");
 
-    const AssetRegistry& registry = asset_subsystem->GetRegistry();
+    const AssetRegistry& registry = GetRequired<AssetSubsystem>().GetRegistry();
     dep_graph.Clear();
 
     Array<VPath> all_paths;
@@ -942,7 +933,7 @@ void EditorAssetSubsystem::SyncDependencies(
         return;
     }
 
-    const AssetRegistry& registry = asset_subsystem->GetRegistry();
+    const AssetRegistry& registry = GetRequired<AssetSubsystem>().GetRegistry();
     Array<AssetId> resolved_ids;
     resolved_ids.Reserve(dependencies.Len());
 
@@ -996,10 +987,7 @@ void EditorAssetSubsystem::SyncDependencies(
 
 
 SE_REFLECT_BEGIN(se::editor::EditorAssetSubsystem)
-    SE_BASE(se::LegacySubsystemBase)
-    SE_BASE(se::IUpdatable)
-    SE_FIELD(asset_subsystem)
-    SE_FIELD(input_subsystem)
+    SE_BASE(se::SubsystemBase)
     SE_FIELD(file_watcher)
     SE_FIELD(shader_recompiler)
     SE_FIELD(importer)

@@ -1,13 +1,11 @@
 #include "SimpleEngine/Graphics/RenderSubsystem.h"
 
-#include "SimpleEngine/Asset/AssetSubsystem.h"
+#include "SimpleEngine/App/Application.h"
 #include "SimpleEngine/Core/Config/Config.h"
-#include "SimpleEngine/Core/Engine/Engine.h"
 #include "SimpleEngine/Core/Logging/Logging.h"
 #include "SimpleEngine/Core/Reflection/ReflectMacros.h"
-#include "SimpleEngine/Core/Subsystem/Legacy/SubsystemRegistration.h"
+#include "SimpleEngine/Core/Subsystem/SubsystemRegistration.h"
 #include "SimpleEngine/Graphics/GraphicsSettings.h"
-#include "SimpleEngine/Utility/SubsystemUtils.h"
 
 #include "SDL3/SDL_gpu.h"
 #include "SDL3/SDL_hints.h"
@@ -17,9 +15,7 @@
 namespace se
 {
 // TODO: GameServer는 이거 필요없는데
-SE_REGISTER_LEGACY_SUBSYSTEM(RenderSubsystem)
-    .DependsOn<WindowSubsystem>()
-    .DependsOn<AssetSubsystem>();
+SE_REGISTER_SUBSYSTEM(RenderSubsystem);
 
 namespace
 {
@@ -42,7 +38,7 @@ bool RenderSubsystem::Initialize()
 {
     ConsoleLog(ELogLevel::Info, "Initializing Render subsystem...");
 
-    const WindowSubsystem& window_subsystem = se::GetSubsystemChecked<const WindowSubsystem>();
+    WindowSubsystem& window_subsystem = GetRequired<WindowSubsystem>();
     SDL_Window* main_window = window_subsystem.GetMainWindow();
 
     // Window가 존재하는지 확인
@@ -98,7 +94,7 @@ bool RenderSubsystem::Initialize()
     render_graph_executor = std::make_unique<RenderGraphExecutor>(*render_device);
 
     // 셰이더 번들은 에디터가 쿡해 DDC에 둔 것을 읽습니다.
-    shader_bundle_source = std::make_unique<DdcShaderBundleSource>(se::GetSubsystemChecked<const AssetSubsystem>().GetDDC());
+    shader_bundle_source = std::make_unique<DdcShaderBundleSource>(GetRequired<AssetSubsystem>().GetDDC());
     pso_manager = std::make_unique<PSOManager>(*render_device, *shader_bundle_source);
     sampler_cache = std::make_unique<SamplerCache>(*render_device);
 
@@ -108,13 +104,12 @@ bool RenderSubsystem::Initialize()
     }
 
     // 동적 윈도우 생성/파괴에 대응하기 위해 Delegate 구독
-    WindowSubsystem& window_subsystem_mut = se::GetSubsystemChecked<WindowSubsystem>();
-    window_created_handle = window_subsystem_mut.on_window_created.Add(
+    window_created_handle = window_subsystem.on_window_created.Add(
         [this](SDL_WindowID window_id, SDL_Window* window, const WindowDesc&)
         {
             OnWindowCreated(window_id, window);
         });
-    window_destroyed_handle = window_subsystem_mut.on_window_destroyed.Add(
+    window_destroyed_handle = window_subsystem.on_window_destroyed.Add(
         [this](SDL_WindowID window_id, SDL_Window* window)
         {
             OnWindowDestroyed(window_id, window);
@@ -135,8 +130,6 @@ void RenderSubsystem::Release()
     window_created_handle.Reset();
     window_destroyed_handle.Reset();
 
-    WindowSubsystem* window_subsystem = se::GetSubsystem<WindowSubsystem>();
-
     // GPU Resource 해제
     debug_lines.Release();
     render_device->FlushAllDestructions();
@@ -149,13 +142,10 @@ void RenderSubsystem::Release()
     resource_manager.reset();
 
     // 모든 윈도우에서 GPU 디바이스 릴리스 (RenderDevice 소멸 전에 수행)
-    if (window_subsystem)
+    GetRequired<WindowSubsystem>().ForEachWindow([this](SDL_WindowID, SDL_Window* window, const WindowDesc&)
     {
-        window_subsystem->ForEachWindow([this](SDL_WindowID, SDL_Window* window, const WindowDesc&)
-        {
-            SDL_ReleaseWindowFromGPUDevice(render_device->GetRawDevice(), window);
-        });
-    }
+        SDL_ReleaseWindowFromGPUDevice(render_device->GetRawDevice(), window);
+    });
 
     // RenderDevice 소멸자에서 SDL_DestroyGPUDevice를 호출
     render_device.reset();
@@ -185,7 +175,7 @@ void RenderSubsystem::RenderFrame(
     // 2. Window Rendering 단계
     // 활성화된 각 윈도우의 스왑체인에 맞춰 개별 CB를 생성하고 렌더링을 수행
     bool any_window_rendered = false;
-    const WindowSubsystem& window_subsystem = se::GetSubsystemChecked<const WindowSubsystem>();
+    const WindowSubsystem& window_subsystem = GetRequired<WindowSubsystem>();
     window_subsystem.ForEachWindow([this, &build_fn, &any_window_rendered](SDL_WindowID, SDL_Window* window, const WindowDesc&)
     {
         // 최소화된 윈도우는 렌더링을 건너뜀
@@ -229,7 +219,7 @@ void RenderSubsystem::RenderFrame(
         render_graph_executor->UpdateResourcePool();
     }
 
-    render_device->ProcessDeferredDestructions(Engine::GetFrameCount());
+    render_device->ProcessDeferredDestructions(GetApplication().GetFrameClock().GetFrameIndex());
 }
 
 // ReSharper disable once CppMemberFunctionMayBeConst
@@ -262,7 +252,7 @@ void RenderSubsystem::OnWindowDestroyed([[maybe_unused]] SDL_WindowID window_id,
 
 void RenderSubsystem::ConfigureSwapchain(SDL_WindowID window_id, SDL_Window* window) const
 {
-    const auto graphics_settings = Engine::GetConfig().Get<GraphicsSettings>();
+    const auto graphics_settings = GetApplication().GetConfig().Get<GraphicsSettings>();
 
     SDL_GPUPresentMode present_mode = ToSDLPresentMode(graphics_settings.present_mode);
     if (!SDL_WindowSupportsGPUPresentMode(render_device->GetRawDevice(), window, present_mode))
@@ -298,7 +288,7 @@ SDL_GPUPresentMode RenderSubsystem::DetermineBestPresentMode(SDL_Window* window)
 
 
 SE_REFLECT_BEGIN(se::RenderSubsystem)
-    SE_BASE(se::LegacySubsystemBase)
+    SE_BASE(se::SubsystemBase)
     SE_FIELD(render_device)
     SE_FIELD(render_graph_builder)
     SE_FIELD(render_graph_executor)

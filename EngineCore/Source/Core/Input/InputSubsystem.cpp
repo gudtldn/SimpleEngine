@@ -3,21 +3,18 @@
 
 #include "SimpleEngine/Core/Input/InputSubsystem.h"
 
+#include "SimpleEngine/App/Application.h"
 #include "SimpleEngine/App/ApplicationEvents.h"
-#include "SimpleEngine/Core/Engine/Engine.h"
-#include "SimpleEngine/Core/HAL/WindowSubsystem.h"
 #include "SimpleEngine/Core/Logging/Logging.h"
 #include "SimpleEngine/Core/Math/MathReflection.h"
 #include "SimpleEngine/Core/Reflection/ReflectMacros.h"
-#include "SimpleEngine/Core/Subsystem/Legacy/SubsystemRegistration.h"
-#include "SimpleEngine/Utility/SubsystemUtils.h"
+#include "SimpleEngine/Core/Subsystem/FrameScheduler.h"
+#include "SimpleEngine/Core/Subsystem/SubsystemRegistration.h"
 
 
 namespace se
 {
-SE_REGISTER_LEGACY_SUBSYSTEM(InputSubsystem)
-    .DependsOn<WindowSubsystem>();
-
+SE_REGISTER_SUBSYSTEM(InputSubsystem);
 
 bool InputSubsystem::Initialize()
 {
@@ -30,17 +27,10 @@ bool InputSubsystem::Initialize()
     }
 
     // SDL 이벤트를 구독
-    if (ApplicationEvents* events = Engine::Get().GetApplicationEvents())
+    sdl_event_handle = GetApplication().GetEvents().on_sdl_event.Add([this](const SDL_Event& event)
     {
-        sdl_event_handle = events->on_sdl_event.Add([this](const SDL_Event& event)
-        {
-            OnSDLEvent(event);
-        });
-    }
-    else
-    {
-        ConsoleLog(ELogLevel::Warning, "InputSubsystem: ApplicationEvents is not set, SDL events are not subscribed");
-    }
+        OnSDLEvent(event);
+    });
 
     ConsoleLog(ELogLevel::Info, "Input Subsystem initialized");
     return true;
@@ -53,6 +43,11 @@ void InputSubsystem::Release()
     sdl_event_handle.Reset();
 
     SDL_QuitSubSystem(SDL_INIT_GAMEPAD);
+}
+
+void InputSubsystem::RegisterFrameSchedule(FrameScheduler& scheduler)
+{
+    scheduler.Add(EFramePhase::FrameEnd, [this] { EndFrame(); });
 }
 
 void InputSubsystem::EndFrame()
@@ -134,7 +129,7 @@ void InputSubsystem::SetGlobalMousePosition(const Vector2f& pos)
 
 void InputSubsystem::SetLocalMousePosition(const Vector2f& pos)
 {
-    const WindowSubsystem& window_subsystem = GetSubsystemChecked<const WindowSubsystem>();
+    const WindowSubsystem& window_subsystem = GetRequired<WindowSubsystem>();
     if (const SDL_WindowID focused_id = window_subsystem.GetFocusedWindowID())
     {
         if (SDL_Window* window = window_subsystem.GetWindow(focused_id))
@@ -167,7 +162,7 @@ bool InputSubsystem::IsCursorVisible() const
 
 void InputSubsystem::SetRelativeMouseMode(bool enabled)
 {
-    const WindowSubsystem& window_subsystem = GetSubsystemChecked<const WindowSubsystem>();
+    const WindowSubsystem& window_subsystem = GetRequired<WindowSubsystem>();
     if (const SDL_WindowID focused_id = window_subsystem.GetFocusedWindowID())
     {
         SetRelativeMouseMode(focused_id, enabled);
@@ -180,7 +175,7 @@ void InputSubsystem::SetRelativeMouseMode(bool enabled)
 
 void InputSubsystem::SetRelativeMouseMode(SDL_WindowID window_id, bool enabled)
 {
-    const WindowSubsystem& window_subsystem = GetSubsystemChecked<const WindowSubsystem>();
+    const WindowSubsystem& window_subsystem = GetRequired<WindowSubsystem>();
     if (SDL_Window* window = window_subsystem.GetWindow(window_id))
     {
         SDL_SetWindowRelativeMouseMode(window, enabled);
@@ -189,7 +184,7 @@ void InputSubsystem::SetRelativeMouseMode(SDL_WindowID window_id, bool enabled)
 
 bool InputSubsystem::IsRelativeMouseMode() const
 {
-    const WindowSubsystem& window_subsystem = GetSubsystemChecked<const WindowSubsystem>();
+    const WindowSubsystem& window_subsystem = GetRequired<WindowSubsystem>();
     if (const SDL_WindowID focused_id = window_subsystem.GetFocusedWindowID())
     {
         return IsRelativeMouseMode(focused_id);
@@ -203,7 +198,7 @@ bool InputSubsystem::IsRelativeMouseMode() const
 
 bool InputSubsystem::IsRelativeMouseMode(SDL_WindowID window_id) const
 {
-    const WindowSubsystem& window_subsystem = GetSubsystemChecked<const WindowSubsystem>();
+    const WindowSubsystem& window_subsystem = GetRequired<WindowSubsystem>();
     if (SDL_Window* window = window_subsystem.GetWindow(window_id))
     {
         return SDL_GetWindowRelativeMouseMode(window);
@@ -275,7 +270,7 @@ void InputSubsystem::OnSDLEvent(const SDL_Event& event)
 
 
 SE_REFLECT_BEGIN(se::InputSubsystem)
-    SE_BASE(se::LegacySubsystemBase)
+    SE_BASE(se::SubsystemBase)
     SE_FIELD(current_keys)
     SE_FIELD(previous_keys)
     SE_FIELD(current_mouse_buttons)

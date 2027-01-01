@@ -11,24 +11,20 @@
 #include "SimpleEngine/Core/Container/ArrayView.h"
 #include "SimpleEngine/Core/Container/HashSet.h"
 #include "SimpleEngine/Core/Functional/MultiDelegate.h"
+#include "SimpleEngine/Core/Input/InputSubsystem.h"
 #include "SimpleEngine/Core/Reflection/ReflectMacros.h"
 #include "SimpleEngine/Core/Reflection/Registrar.h"
 #include "SimpleEngine/Core/Reflection/Rtti.h"
-#include "SimpleEngine/Core/Subsystem/IUpdatable.h"
-#include "SimpleEngine/Core/Subsystem/Legacy/SubsystemBase.h"
+#include "SimpleEngine/Core/Subsystem/SubsystemBase.h"
 #include "SimpleEngine/Core/Types/Path.h"
 #include "SimpleEngine/Core/Types/VPath.h"
+#include "SimpleEngine/Graphics/RenderSubsystem.h"
 
 #include "tracy/Tracy.hpp"
 
 #include <memory>
 #include <mutex>
 
-
-namespace se
-{
-class InputSubsystem;
-}
 
 namespace se::editor
 {
@@ -41,12 +37,14 @@ struct MetaFileContent;
  * Core의 AssetSubsystem에 DDCMissHandler를 등록하여
  * Import 파이프라인을 연결하고, .meta 파일 관리 및 디렉토리 스캔 기능을 제공합니다.
  */
-class EditorAssetSubsystem : public LegacySubsystemBase, public IUpdatable
+class EditorAssetSubsystem : public SubsystemBase
 {
     friend struct ::se::Registrar<EditorAssetSubsystem>;
 
 public:
     SE_RTTI(EditorAssetSubsystem)
+
+    using Requires = Dependencies<AssetSubsystem, RenderSubsystem, InputSubsystem>;
 
     EditorAssetSubsystem();
     virtual ~EditorAssetSubsystem() override;
@@ -54,7 +52,7 @@ public:
 public:
     [[nodiscard]] virtual bool Initialize() override;
     virtual void Release() override;
-    virtual void Update(f64 delta_time) override;
+    virtual void RegisterFrameSchedule(FrameScheduler& scheduler) override;
 
 public:
     /**
@@ -100,6 +98,9 @@ public:
     [[nodiscard]] const Path& GetActiveContentDir() const { return active_content_dir; }
 
 private:
+    /** 셰이더 재컴파일 요청을 처리합니다. */
+    void Update();
+
     /**
      * .meta 파일에서 메타데이터를 읽어 AssetRegistry에 등록합니다.
      * @param source_vpath 소스 파일의 가상 경로
@@ -139,12 +140,6 @@ private:
     void SyncDependencies(const AssetId& asset_id, ArrayView<const AssetDependencyEntry> dependencies);
 
 private:
-    SE_ANNOTATE(asset_subsystem, Ignore)
-    AssetSubsystem* asset_subsystem = nullptr;
-
-    SE_ANNOTATE(input_subsystem, Ignore)
-    InputSubsystem* input_subsystem = nullptr;
-
     SE_ANNOTATE(file_watcher, Ignore)
     FileWatcher file_watcher;
 

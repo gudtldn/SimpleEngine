@@ -1,7 +1,7 @@
 #include "UI/Panels/SettingsPanel.h"
 #include "SimpleEditor/UI/PropertyDrawer/PropertyDrawer.h"
 
-#include "SimpleEngine/App/Legacy/Application.h"
+#include "SimpleEngine/App/Application.h"
 #include "SimpleEngine/Core/Config/Config.h"
 #include "SimpleEngine/Core/Logging/Logging.h"
 #include "SimpleEngine/Core/Reflection/TypeRegistry.h"
@@ -11,8 +11,9 @@
 
 namespace se::editor
 {
-SettingsPanel::SettingsPanel(Config& in_config)
-    : config(in_config)
+SettingsPanel::SettingsPanel(Application& in_application, Config& in_config)
+    : application(in_application)
+    , config(in_config)
 {
     is_visible = false;  // 기본적으로 숨김 상태로 시작
 }
@@ -169,7 +170,7 @@ void SettingsPanel::SaveSettings()
         needs_save = false;
 
         // 즉시 적용 가능한 설정 반영
-        LegacyApplication::SetTargetFps(performance_settings.target_fps);
+        application.SetTargetFps(performance_settings.target_fps);
     }
 }
 

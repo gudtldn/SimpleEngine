@@ -1,25 +1,44 @@
 #pragma once
 
+#include "Asset/EditorAssetSubsystem.h"
+
 #include "SimpleEditor/EditorCommon.h"
+#include "SimpleEditor/Core/EditorContextSubsystem.h"
+#include "SimpleEditor/UI/EditorViewportSubsystem.h"
 #include "SimpleEditor/UI/IEditorPanel.h"
 
+#include "SimpleEngine/Asset/AssetSubsystem.h"
 #include "SimpleEngine/Core/Functional/MultiDelegate.h"
+#include "SimpleEngine/Core/HAL/WindowSubsystem.h"
+#include "SimpleEngine/Core/Input/InputSubsystem.h"
 #include "SimpleEngine/Core/Reflection/ReflectMacros.h"
 #include "SimpleEngine/Core/Reflection/Registrar.h"
 #include "SimpleEngine/Core/Reflection/Rtti.h"
-#include "SimpleEngine/Core/Subsystem/IUpdatable.h"
-#include "SimpleEngine/Core/Subsystem/Legacy/SubsystemBase.h"
+#include "SimpleEngine/Core/Subsystem/SubsystemBase.h"
+#include "SimpleEngine/ECS/EntitySubsystem.h"
+#include "SimpleEngine/Graphics/RenderSubsystem.h"
 #include "SimpleEngine/Utility/Debug.h"
 
 
 namespace se::editor
 {
-class SE_EDITOR_API EditorUISubsystem : public LegacySubsystemBase, public IUpdatable
+class EditorUISubsystem : public SubsystemBase
 {
     friend struct ::se::Registrar<EditorUISubsystem>;
 
 public:
     SE_RTTI(EditorUISubsystem)
+
+    using Requires = Dependencies<
+        WindowSubsystem,
+        AssetSubsystem,
+        RenderSubsystem,
+        InputSubsystem,
+        EntitySubsystem,
+        EditorContextSubsystem,
+        EditorAssetSubsystem,
+        EditorViewportSubsystem
+    >;
 
     EditorUISubsystem() = default;
     virtual ~EditorUISubsystem() override = default;
@@ -31,16 +50,11 @@ public:
     EditorUISubsystem& operator=(EditorUISubsystem&&) = delete;
 
 public:
-    //~ Begin LegacySubsystemBase
+    //~ Begin SubsystemBase
     [[nodiscard]] virtual bool Initialize() override;
     virtual void Release() override;
-    //~ End LegacySubsystemBase
-
-    //~ Begin IUpdatable
-    virtual void PreUpdate() override;
-    virtual void Update(f64 delta_time) override;
-    virtual void PostUpdate() override;
-    //~ End IUpdatable
+    virtual void RegisterFrameSchedule(FrameScheduler& scheduler) override;
+    //~ End SubsystemBase
 
 public:
     template <typename PanelType, typename... Args>
@@ -53,6 +67,15 @@ public:
     [[nodiscard]] bool IsAnyPanelFocused() const;
 
 private:
+    /** ImGui 프레임을 시작합니다. */
+    void BeginImGuiFrame();
+
+    /** 메뉴와 보이는 패널을 모두 그립니다. */
+    void DrawUI();
+
+    /** ImGui 프레임을 끝내고 메인 윈도우 밖으로 꺼낸 패널의 윈도우를 갱신합니다. */
+    void EndImGuiFrame();
+
     void SetupDockSpace();
     void DrawMainMenu();
 
@@ -77,4 +100,4 @@ PanelType& EditorUISubsystem::RegisterPanel(const StringName& panel_id, Args&&..
 }
 } // namespace se::editor
 
-SE_DECLARE_REFLECTION(se::editor::EditorUISubsystem, SE_EDITOR_API)
+SE_DECLARE_REFLECTION(se::editor::EditorUISubsystem)

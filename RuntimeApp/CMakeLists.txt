@@ -9,7 +9,4 @@ target_link_libraries(RuntimeApp PRIVATE
 
         # EngineCore DLL
         EngineCore
-
-        # SDL3 (SDL_SetAppMetadata 사용)
-        SDL3::SDL3
 )

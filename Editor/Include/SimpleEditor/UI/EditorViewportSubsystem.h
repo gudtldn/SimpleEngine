@@ -2,32 +2,22 @@
 
 #include "SimpleEditor/EditorCommon.h"
 #include "SimpleEditor/Camera/EditorCameraState.h"
+#include "SimpleEditor/Core/EditorContextSubsystem.h"
 #include "SimpleEditor/Gizmo/ViewportGizmo.h"
 #include "SimpleEditor/Gizmo/GizmoTypes.h"
 #include "SimpleEditor/Picking/ViewportPicker.h"
 #include "SimpleEditor/UI/ViewModeTypes.h"
 
+#include "SimpleEngine/Core/Input/InputSubsystem.h"
 #include "SimpleEngine/Core/Reflection/ReflectMacros.h"
 #include "SimpleEngine/Core/Reflection/Registrar.h"
 #include "SimpleEngine/Core/Reflection/Rtti.h"
-#include "SimpleEngine/Core/Subsystem/IUpdatable.h"
-#include "SimpleEngine/Core/Subsystem/Legacy/SubsystemBase.h"
+#include "SimpleEngine/Core/Subsystem/SubsystemBase.h"
 #include "SimpleEngine/Core/Types/StringName.h"
+#include "SimpleEngine/ECS/EntitySubsystem.h"
 #include "SimpleEngine/Graphics/Device/RID.h"
+#include "SimpleEngine/Graphics/RenderSubsystem.h"
 #include "SimpleEngine/Graphics/View/RenderView.h"
-
-// forward declaration
-namespace se
-{
-class EntitySubsystem;
-class InputSubsystem;
-class RenderDevice;
-namespace editor
-{
-class EditorContextSubsystem;
-class ViewportPanel;
-} // namespace editor
-} // namespace se
 
 
 namespace se::editor
@@ -69,19 +59,18 @@ public:
 /**
  * 에디터 내의 뷰포트(씬 렌더링 창) 상태와 렌더링 리소스를 관리하는 Subsystem
  */
-class SE_EDITOR_API EditorViewportSubsystem : public LegacySubsystemBase, public IUpdatable
+class SE_EDITOR_API EditorViewportSubsystem : public SubsystemBase
 {
     friend struct ::se::Registrar<EditorViewportSubsystem>;
 
 public:
     SE_RTTI(EditorViewportSubsystem)
 
+    using Requires = Dependencies<RenderSubsystem, InputSubsystem, EntitySubsystem, EditorContextSubsystem>;
+
     [[nodiscard]] virtual bool Initialize() override;
     virtual void Release() override;
-
-    //~ Begin IUpdatable
-    virtual void Update(f64 delta_time) override;
-    //~ End IUpdatable
+    virtual void RegisterFrameSchedule(FrameScheduler& scheduler) override;
 
 public:
     /** 기즈모 접근자 */
@@ -169,6 +158,9 @@ public:
     [[nodiscard]] Optional<EditorCameraState&> GetViewportCamera(const StringName& viewport_id);
 
 private:
+    /** 카메라 조작, 단축키, 선택 입력을 처리하고 뷰포트의 RenderView를 갱신합니다. */
+    void Update();
+
     /** 좌클릭 시 커서 아래 Entity를 선택합니다. */
     void HandleClickSelection();
 
@@ -176,18 +168,6 @@ private:
     void HandleDeleteShortcut();
 
 private:
-    SE_ANNOTATE(input_subsystem, Ignore)
-    InputSubsystem* input_subsystem = nullptr;
-
-    SE_ANNOTATE(render_device, Ignore)
-    RenderDevice* render_device = nullptr;
-
-    SE_ANNOTATE(entity_subsystem, Ignore)
-    EntitySubsystem* entity_subsystem = nullptr;
-
-    SE_ANNOTATE(editor_context, Ignore)
-    EditorContextSubsystem* editor_context = nullptr;
-
     SE_ANNOTATE(gizmo, Ignore)
     ViewportGizmo gizmo;
 

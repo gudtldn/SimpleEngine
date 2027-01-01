@@ -1,12 +1,13 @@
 #pragma once
 
+#include "SimpleEngine/Asset/AssetSubsystem.h"
 #include "SimpleEngine/Core/Functional/FunctionRef.h"
 #include "SimpleEngine/Core/Functional/MultiDelegate.h"
 #include "SimpleEngine/Core/HAL/WindowSubsystem.h"
 #include "SimpleEngine/Core/Reflection/ReflectMacros.h"
 #include "SimpleEngine/Core/Reflection/Registrar.h"
 #include "SimpleEngine/Core/Reflection/Rtti.h"
-#include "SimpleEngine/Core/Subsystem/Legacy/SubsystemBase.h"
+#include "SimpleEngine/Core/Subsystem/SubsystemBase.h"
 #include "SimpleEngine/Debug/DebugLineBuffer.h"
 #include "SimpleEngine/Graphics/Device/RenderDevice.h"
 #include "SimpleEngine/Graphics/Manager/PSOManager.h"
@@ -23,12 +24,14 @@
 
 namespace se
 {
-class SE_CORE_API RenderSubsystem : public LegacySubsystemBase
+class SE_CORE_API RenderSubsystem : public SubsystemBase
 {
     friend struct ::se::Registrar<RenderSubsystem>;
 
 public:
     SE_RTTI(RenderSubsystem)
+
+    using Requires = Dependencies<WindowSubsystem, AssetSubsystem>;
 
     [[nodiscard]] virtual bool Initialize() override;
     virtual void Release() override;

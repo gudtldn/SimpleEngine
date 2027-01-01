@@ -1,6 +1,6 @@
 #include "UI/Panels/DebugPanel.h"
 
-#include "SimpleEngine/App/Legacy/Application.h"
+#include "SimpleEngine/App/Application.h"
 #include "SimpleEngine/Core/Input/InputSubsystem.h"
 #include "SimpleEngine/Core/Memory/MemoryStats.h"
 #include "SimpleEngine/Core/Time/FrameClock.h"
@@ -32,11 +32,13 @@ se::String FormatBytes(usize bytes)
 namespace se::editor
 {
 DebugPanel::DebugPanel(
+    Application& in_application,
     const FrameClock& in_frame_clock,
     const RenderSubsystem& in_render_subsystem,
     InputSubsystem& in_input_subsystem
 )
-    : frame_clock(in_frame_clock)
+    : application(in_application)
+    , frame_clock(in_frame_clock)
     , render_subsystem(in_render_subsystem)
     , input_subsystem(in_input_subsystem)
 {
@@ -82,10 +84,10 @@ void DebugPanel::DrawContent()
             ImVec2(0, 80)
         );
 
-        i32 target_fps = static_cast<i32>(LegacyApplication::GetTargetFps());
+        i32 target_fps = static_cast<i32>(application.GetTargetFps());
         if (ImGui::SliderInt("Target FPS", &target_fps, 1, 2400))
         {
-            LegacyApplication::SetTargetFps(target_fps);
+            application.SetTargetFps(static_cast<u32>(target_fps));
         }
     }
 
