@@ -1,20 +1,18 @@
 #include "SimpleEditor/UI/EditorViewportSubsystem.h"
-#include "SimpleEditor/Core/EditorContextSubsystem.h"
 
-#include "SimpleEngine/Core/Input/InputSubsystem.h"
+#include "SimpleEngine/App/Application.h"
 #include "SimpleEngine/Core/Math/MathReflection.h"
 #include "SimpleEngine/Core/Math/TransformUtility.h"
 #include "SimpleEngine/Core/Reflection/ReflectMacros.h"
-#include "SimpleEngine/Core/Subsystem/Legacy/SubsystemRegistration.h"
+#include "SimpleEngine/Core/Subsystem/FrameScheduler.h"
+#include "SimpleEngine/Core/Subsystem/SubsystemRegistration.h"
 #include "SimpleEngine/ECS/EntityPickId.h"
-#include "SimpleEngine/ECS/EntitySubsystem.h"
 #include "SimpleEngine/ECS/World.h"
 #include "SimpleEngine/ECS/Components/ParentComponent.h"
 #include "SimpleEngine/Graphics/Device/RenderDevice.h"
-#include "SimpleEngine/Graphics/RenderSubsystem.h"
-#include "SimpleEngine/Utility/SubsystemUtils.h"
 
 #include "imgui.h"
+#include "tracy/Tracy.hpp"
 
 #include <ranges>
 
@@ -23,21 +21,16 @@ namespace se::editor
 {
 using namespace se::math;
 
-SE_REGISTER_LEGACY_SUBSYSTEM(EditorViewportSubsystem)
-    .DependsOn<RenderSubsystem>()
-    .DependsOn<InputSubsystem>()
-    .DependsOn<EntitySubsystem>()
-    .DependsOn<EditorContextSubsystem>()
-    .UpdateDependsOn<EntitySubsystem>();
+SE_REGISTER_SUBSYSTEM(EditorViewportSubsystem);
 
 bool EditorViewportSubsystem::Initialize()
 {
-    input_subsystem = &GetSubsystemChecked<InputSubsystem>();
-    entity_subsystem = &GetSubsystemChecked<EntitySubsystem>();
-    editor_context = &GetSubsystemChecked<EditorContextSubsystem>();
-    render_device = &GetSubsystemChecked<RenderSubsystem>().GetRenderDevice();
-    return gizmo.Initialize(*render_device, *input_subsystem, *entity_subsystem, *editor_context)
-        && picker.Initialize(*render_device);
+    RenderDevice& render_device = GetRequired<RenderSubsystem>().GetRenderDevice();
+    return gizmo.Initialize(
+            render_device,
+            GetRequired<InputSubsystem>(), GetRequired<EntitySubsystem>(), GetRequired<EditorContextSubsystem>()
+        )
+        && picker.Initialize(render_device);
 }
 
 void EditorViewportSubsystem::Release()
@@ -45,41 +38,46 @@ void EditorViewportSubsystem::Release()
     gizmo.Release();
     picker.Release();
 
-    if (render_device)
+    RenderDevice& render_device = GetRequired<RenderSubsystem>().GetRenderDevice();
+    for (const ViewportState& state : viewports | std::views::values)
     {
-        for (const ViewportState& state : viewports | std::views::values)
+        if (state.color_texture)
         {
-            if (state.color_texture)
-            {
-                render_device->DestroyTexture(state.color_texture);
-            }
+            render_device.DestroyTexture(state.color_texture);
         }
     }
     viewports.Clear();
-    render_device = nullptr;
-    input_subsystem = nullptr;
-    entity_subsystem = nullptr;
-    editor_context = nullptr;
 }
 
-void EditorViewportSubsystem::Update(f64 delta_time)
+void EditorViewportSubsystem::RegisterFrameSchedule(FrameScheduler& scheduler)
 {
+    // 패널이 이번 프레임에 정한 뷰포트 크기와 포커스를 쓰기 위해, 패널을 그리는 Update 단계 뒤에 실행
+    scheduler.Add(EFramePhase::PostUpdate, [this] { Update(); });
+}
+
+void EditorViewportSubsystem::Update()
+{
+    ZoneScoped;
+
+    InputSubsystem& input_subsystem = GetRequired<InputSubsystem>();
+    const f64 delta_time = GetApplication().GetFrameClock().GetDelta().AsSeconds();
+
     // 우클릭으로 호버된 뷰포트의 카메라 제어를 활성화
-    if (input_subsystem->IsMouseButtonPressed(EMouseButton::Right))
+    if (input_subsystem.IsMouseButtonPressed(EMouseButton::Right))
     {
         for (const auto& [id, state] : viewports)
         {
             if (state.is_hovered)
             {
                 active_camera_viewport = id;
-                last_mouse_pos = input_subsystem->GetLocalMousePosition();
+                last_mouse_pos = input_subsystem.GetLocalMousePosition();
 
-                input_subsystem->SetRelativeMouseMode(true);
+                input_subsystem.SetRelativeMouseMode(true);
                 break;
             }
         }
     }
-    else if (input_subsystem->IsMouseButtonReleased(EMouseButton::Right))
+    else if (input_subsystem.IsMouseButtonReleased(EMouseButton::Right))
     {
         if (active_camera_viewport != StringName::None)
         {
@@ -87,8 +85,8 @@ void EditorViewportSubsystem::Update(f64 delta_time)
             EditorCameraState& release_cam = release_state.GetActiveCamera();
             release_cam.velocity = Vector3::Zero();
 
-            input_subsystem->SetLocalMousePosition(last_mouse_pos);
-            input_subsystem->SetRelativeMouseMode(false);
+            input_subsystem.SetLocalMousePosition(last_mouse_pos);
+            input_subsystem.SetRelativeMouseMode(false);
 
             active_camera_viewport = StringName::None;
             last_mouse_pos = Vector2f::Zero();
@@ -97,12 +95,12 @@ void EditorViewportSubsystem::Update(f64 delta_time)
 
     // TODO: 카메라 모드(flythrough/orbit 등)가 추가되거나 Update()가 비대해지면 EditorCameraSubsystem으로 분리할 것
     // 활성 카메라 입력 처리
-    if (active_camera_viewport != StringName::None && input_subsystem->IsMouseButtonDown(EMouseButton::Right))
+    if (active_camera_viewport != StringName::None && input_subsystem.IsMouseButtonDown(EMouseButton::Right))
     {
         ViewportState& active_state = viewports[active_camera_viewport];
         EditorCameraState& camera = active_state.GetActiveCamera();
 
-        const Vector2f mouse_delta = input_subsystem->GetMouseDelta();
+        const Vector2f mouse_delta = input_subsystem.GetMouseDelta();
 
         if (active_state.view_mode == EViewMode::Perspective)
         {
@@ -119,14 +117,14 @@ void EditorViewportSubsystem::Update(f64 delta_time)
             const Vector3 up = camera.rotation.GetUpVector();
 
             Vector3 target_velocity = Vector3::Zero();
-            if (input_subsystem->IsKeyDown(EKeyCode::W)) { target_velocity += forward; }
-            if (input_subsystem->IsKeyDown(EKeyCode::S)) { target_velocity -= forward; }
-            if (input_subsystem->IsKeyDown(EKeyCode::D)) { target_velocity += right; }
-            if (input_subsystem->IsKeyDown(EKeyCode::A)) { target_velocity -= right; }
-            if (input_subsystem->IsKeyDown(EKeyCode::E)) { target_velocity += Vector3::Up(); }
-            if (input_subsystem->IsKeyDown(EKeyCode::Q)) { target_velocity -= Vector3::Up(); }
-            if (input_subsystem->IsKeyDown(EKeyCode::R)) { target_velocity += up; }
-            if (input_subsystem->IsKeyDown(EKeyCode::F)) { target_velocity -= up; }
+            if (input_subsystem.IsKeyDown(EKeyCode::W)) { target_velocity += forward; }
+            if (input_subsystem.IsKeyDown(EKeyCode::S)) { target_velocity -= forward; }
+            if (input_subsystem.IsKeyDown(EKeyCode::D)) { target_velocity += right; }
+            if (input_subsystem.IsKeyDown(EKeyCode::A)) { target_velocity -= right; }
+            if (input_subsystem.IsKeyDown(EKeyCode::E)) { target_velocity += Vector3::Up(); }
+            if (input_subsystem.IsKeyDown(EKeyCode::Q)) { target_velocity -= Vector3::Up(); }
+            if (input_subsystem.IsKeyDown(EKeyCode::R)) { target_velocity += up; }
+            if (input_subsystem.IsKeyDown(EKeyCode::F)) { target_velocity -= up; }
 
             if (!target_velocity.IsNearlyZero())
             {
@@ -141,7 +139,7 @@ void EditorViewportSubsystem::Update(f64 delta_time)
             camera.position += camera.velocity * delta_time;
 
             // Perspective에서 스크롤로 이동 속도 조절
-            const f32 scroll = input_subsystem->GetMouseWheel().y;
+            const f32 scroll = input_subsystem.GetMouseWheel().y;
             if (scroll != 0.0f)
             {
                 camera.move_speed *= (scroll > 0.0f) ? 1.1 : (1.0 / 1.1);
@@ -168,12 +166,12 @@ void EditorViewportSubsystem::Update(f64 delta_time)
         }
 
         // 카메라가 활성화 되어있는 동안, 마우스를 last_pos에 고정
-        input_subsystem->SetLocalMousePosition(last_mouse_pos);
+        input_subsystem.SetLocalMousePosition(last_mouse_pos);
     }
 
     // Ortho 줌: 우클릭 없이 호버 상태에서 스크롤로 가능
     {
-        const f32 ortho_scroll = input_subsystem->GetMouseWheel().y;
+        const f32 ortho_scroll = input_subsystem.GetMouseWheel().y;
         if (ortho_scroll != 0.0f)
         {
             for (ViewportState& state : viewports | std::views::values)
@@ -193,19 +191,19 @@ void EditorViewportSubsystem::Update(f64 delta_time)
     {
         if (focused_viewport != StringName::None && !gizmo.IsDragging())
         {
-            if (input_subsystem->IsKeyPressed(EKeyCode::W))
+            if (input_subsystem.IsKeyPressed(EKeyCode::W))
             {
                 SetViewportGizmoMode(focused_viewport, EGizmoMode::Translate);
             }
-            else if (input_subsystem->IsKeyPressed(EKeyCode::E))
+            else if (input_subsystem.IsKeyPressed(EKeyCode::E))
             {
                 SetViewportGizmoMode(focused_viewport, EGizmoMode::Rotate);
             }
-            else if (input_subsystem->IsKeyPressed(EKeyCode::R))
+            else if (input_subsystem.IsKeyPressed(EKeyCode::R))
             {
                 SetViewportGizmoMode(focused_viewport, EGizmoMode::Scale);
             }
-            else if (input_subsystem->IsKeyPressed(EKeyCode::Space))
+            else if (input_subsystem.IsKeyPressed(EKeyCode::Space))
             {
                 switch (GetViewportGizmoMode(focused_viewport))
                 {
@@ -217,8 +215,8 @@ void EditorViewportSubsystem::Update(f64 delta_time)
             }
             else if (
                 GetViewportGizmoMode(focused_viewport) != EGizmoMode::Scale
-                && input_subsystem->HasModifier(EModifier::Ctrl)
-                && input_subsystem->IsKeyPressed(EKeyCode::Grave)
+                && input_subsystem.HasModifier(EModifier::Ctrl)
+                && input_subsystem.IsKeyPressed(EKeyCode::Grave)
             )
             {
                 ToggleViewportCoordinateSpace(focused_viewport);
@@ -320,9 +318,9 @@ void EditorViewportSubsystem::HandleDeleteShortcut()
         return;
     }
 
-    if (input_subsystem->IsKeyPressed(EKeyCode::Delete))
+    if (GetRequired<InputSubsystem>().IsKeyPressed(EKeyCode::Delete))
     {
-        editor_context->DeleteSelectedEntities();
+        GetRequired<EditorContextSubsystem>().DeleteSelectedEntities();
     }
 }
 
@@ -340,8 +338,10 @@ void EditorViewportSubsystem::HandleClickSelection()
         return;
     }
 
+    const InputSubsystem& input_subsystem = GetRequired<InputSubsystem>();
+
     // 좌클릭 시에만
-    if (!input_subsystem->IsMouseButtonPressed(EMouseButton::Left))
+    if (!input_subsystem.IsMouseButtonPressed(EMouseButton::Left))
     {
         return;
     }
@@ -358,10 +358,12 @@ void EditorViewportSubsystem::HandleClickSelection()
         return;
     }
 
+    EditorContextSubsystem& editor_context = GetRequired<EditorContextSubsystem>();
+
     const EntityPickId pick_id = picker.GetPickId();
     if (const auto decoded_id = pick_id.Decode())
     {
-        World& world = entity_subsystem->GetMainWorld().GetWorld();
+        World& world = GetRequired<EntitySubsystem>().GetMainWorld().GetWorld();
         if (const auto resolved = world.TryResolveEntity(*decoded_id))
         {
             // pick된 entity(메시 자식)로부터 root entity까지 부모 체인 탐색
@@ -376,31 +378,33 @@ void EditorViewportSubsystem::HandleClickSelection()
                 target = parent->parent;
             }
 
-            const bool clear_others = !input_subsystem->HasModifier(EModifier::Ctrl);
-            editor_context->GetSelection().SelectEntity(target, clear_others);
+            const bool clear_others = !input_subsystem.HasModifier(EModifier::Ctrl);
+            editor_context.GetSelection().SelectEntity(target, clear_others);
         }
         else
         {
             // stale entity id (이미 삭제됨) -> 빈 공간 클릭과 동일 처리
-            editor_context->GetSelection().ClearSelection();
+            editor_context.GetSelection().ClearSelection();
         }
     }
     else
     {
         // 빈 공간 클릭 -> 선택 해제
-        editor_context->GetSelection().ClearSelection();
+        editor_context.GetSelection().ClearSelection();
     }
 }
 
 void EditorViewportSubsystem::UpdateViewportSize(const StringName& viewport_id, u32 new_width, u32 new_height)
 {
+    RenderDevice& render_device = GetRequired<RenderSubsystem>().GetRenderDevice();
+
     if (new_width == 0 || new_height == 0)
     {
         if (const auto state = viewports.Find(viewport_id))
         {
             if (state->color_texture)
             {
-                render_device->DestroyTexture(
+                render_device.DestroyTexture(
                     std::exchange(state->color_texture, {})
                 );
             }
@@ -425,10 +429,10 @@ void EditorViewportSubsystem::UpdateViewportSize(const StringName& viewport_id, 
     {
         if (state.color_texture)
         {
-            render_device->DestroyTexture(state.color_texture);
+            render_device.DestroyTexture(state.color_texture);
         }
 
-        state.color_texture = render_device->CreateTexture({
+        state.color_texture = render_device.CreateTexture({
             .type = SDL_GPU_TEXTURETYPE_2D,
             .format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM_SRGB,
             .usage = SDL_GPU_TEXTUREUSAGE_COLOR_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER,
@@ -576,7 +580,7 @@ void* EditorViewportSubsystem::GetViewportTextureID(const StringName& viewport_i
     {
         if (state->color_texture.IsValid())
         {
-            if (const auto tex_resource = render_device->GetTexture(state->color_texture))
+            if (const auto tex_resource = GetRequired<RenderSubsystem>().GetRenderDevice().GetTexture(state->color_texture))
             {
                 return tex_resource->handle;
             }
@@ -620,12 +624,7 @@ SE_REFLECT_BEGIN(se::editor::ViewportState)
 SE_REFLECT_END()
 
 SE_REFLECT_BEGIN(se::editor::EditorViewportSubsystem)
-    SE_BASE(se::LegacySubsystemBase)
-    SE_BASE(se::IUpdatable)
-    SE_FIELD(input_subsystem)
-    SE_FIELD(render_device)
-    SE_FIELD(entity_subsystem)
-    SE_FIELD(editor_context)
+    SE_BASE(se::SubsystemBase)
     SE_FIELD(gizmo)
     SE_FIELD(picker)
     SE_FIELD(viewports)

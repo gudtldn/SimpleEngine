@@ -5,8 +5,7 @@
 #include "SimpleEngine/Core/Reflection/ReflectMacros.h"
 #include "SimpleEngine/Core/Reflection/Registrar.h"
 #include "SimpleEngine/Core/Reflection/Rtti.h"
-#include "SimpleEngine/Core/Subsystem/IUpdatable.h"
-#include "SimpleEngine/Core/Subsystem/Legacy/SubsystemBase.h"
+#include "SimpleEngine/Core/Subsystem/SubsystemBase.h"
 #include "SimpleEngine/Core/Types/StringName.h"
 #include "SimpleEngine/ECS/WorldContext.h"
 
@@ -16,7 +15,7 @@ namespace se
 /**
  * ECS WorldContext 컬렉션을 관리하고 엔진 업데이트 루프와 연결하는 Subsystem
  */
-class SE_CORE_API EntitySubsystem : public LegacySubsystemBase, public IUpdatable
+class SE_CORE_API EntitySubsystem : public SubsystemBase
 {
     friend struct ::se::Registrar<EntitySubsystem>;
 
@@ -32,14 +31,11 @@ public:
     EntitySubsystem& operator=(EntitySubsystem&&) = default;
 
 public:
-    //~ Begin LegacySubsystemBase
+    //~ Begin SubsystemBase
     [[nodiscard]] virtual bool Initialize() override;
     virtual void Release() override;
-    //~ End LegacySubsystemBase
-
-    //~ Begin IUpdatable
-    virtual void Update(f64 delta_time) override;
-    //~ End IUpdatable
+    virtual void RegisterFrameSchedule(FrameScheduler& scheduler) override;
+    //~ End SubsystemBase
 
 public:
     /** World를 가져옵니다. 존재하지 않으면 새로 생성합니다. */
@@ -60,6 +56,9 @@ public:
     [[nodiscard]] const HashMap<StringName, WorldContext>& GetWorlds() const;
 
 private:
+    /** 모든 World의 Schedule을 실행합니다. */
+    void Update();
+
     static const StringName& GetMainWorldName();
 
 private:

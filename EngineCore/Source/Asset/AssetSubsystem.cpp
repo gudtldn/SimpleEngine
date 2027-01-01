@@ -1,5 +1,6 @@
 ﻿#include "SimpleEngine/Asset/AssetSubsystem.h"
 
+#include "SimpleEngine/App/Application.h"
 #include "SimpleEngine/Asset/AssetMetadata.h"
 #include "SimpleEngine/Asset/AssetPool.h"
 #include "SimpleEngine/Asset/AssetRegistry.h"
@@ -7,7 +8,6 @@
 #include "SimpleEngine/Asset/DerivedDataCache.h"
 #include "SimpleEngine/Core/Concurrency/AsyncFileIO.h"
 #include "SimpleEngine/Core/Concurrency/Coroutine/CoroutinePrimitives.h"
-#include "SimpleEngine/Core/Engine/Engine.h"
 #include "SimpleEngine/Core/FileSystem/VFS.h"
 #include "SimpleEngine/Core/Logging/Logging.h"
 #include "SimpleEngine/Core/Reflection/ReflectMacros.h"
@@ -18,14 +18,15 @@
 #include "SimpleEngine/Core/Serialization/BinaryArchive.h"
 #include "SimpleEngine/Core/Serialization/SerializePlanRegistry.h"
 #include "SimpleEngine/Core/Serialization/Serializer.h"
-#include "SimpleEngine/Core/Subsystem/Legacy/SubsystemRegistration.h"
+#include "SimpleEngine/Core/Subsystem/FrameScheduler.h"
+#include "SimpleEngine/Core/Subsystem/SubsystemRegistration.h"
 #include "SimpleEngine/Core/Time/FrameClock.h"
 #include "SimpleEngine/Utility/Debug.h"
 
 
 namespace se
 {
-SE_REGISTER_LEGACY_SUBSYSTEM(AssetSubsystem);
+SE_REGISTER_SUBSYSTEM(AssetSubsystem);
 
 AssetSubsystem::AssetSubsystem() = default;
 AssetSubsystem::~AssetSubsystem() = default;
@@ -34,15 +35,8 @@ bool AssetSubsystem::Initialize()
 {
     ConsoleLog(ELogLevel::Info, "Initializing Asset subsystem...");
 
-    frame_clock = Engine::Get().GetFrameClock();
-    if (!frame_clock)
-    {
-        ConsoleLog(ELogLevel::Error, "AssetSubsystem: FrameClock is not set");
-        return false;
-    }
-
     // Create AssetPool Instance
-    pool = std::make_unique<AssetPool>(*frame_clock);
+    pool = std::make_unique<AssetPool>(GetApplication().GetFrameClock());
 
     // Create Asset Registry Instance
     registry = std::make_unique<AssetRegistry>();
@@ -70,7 +64,11 @@ void AssetSubsystem::Release()
     ddc.reset();
     registry.reset();
     pool.reset();
-    frame_clock = nullptr;
+}
+
+void AssetSubsystem::RegisterFrameSchedule(FrameScheduler& scheduler)
+{
+    scheduler.Add(EFramePhase::FrameEnd, [this] { EndFrame(); });
 }
 
 void AssetSubsystem::SetDDCMissHandler(DDCMissHandler handler)
@@ -91,14 +89,14 @@ void AssetSubsystem::DeferRelease(AssetPayload payload)
         return;
     }
 
-    pool->DeferDestroy(std::move(payload), frame_clock->GetFrameIndex());
+    pool->DeferDestroy(std::move(payload), GetApplication().GetFrameClock().GetFrameIndex());
 }
 
 void AssetSubsystem::EndFrame()
 {
     ZoneScopedN("AssetSubsystem::EndFrame");
 
-    const u64 current_frame = frame_clock->GetFrameIndex();
+    const u64 current_frame = GetApplication().GetFrameClock().GetFrameIndex();
     pool->ProcessPendingDestroy(current_frame);
     pool->EvictIfOverBudget(current_frame);
 }
@@ -410,7 +408,7 @@ void AssetSubsystem::CommitLoadedPayload(HandleData handle_data, AssetPayload pa
     const u64 old_size = current_slot.asset_size_bytes;
     const u64 new_size = payload_size;
     current_slot.asset_size_bytes = new_size;
-    current_slot.last_access_frame.store(frame_clock->GetFrameIndex(), std::memory_order_relaxed);
+    current_slot.last_access_frame.store(GetApplication().GetFrameClock().GetFrameIndex(), std::memory_order_relaxed);
     current_slot.scope = scope;
 
     if (new_size > old_size)
@@ -566,8 +564,7 @@ HandleTable& AssetSubsystem::GetHandleTable() const
 
 
 SE_REFLECT_BEGIN(se::AssetSubsystem)
-    SE_BASE(se::LegacySubsystemBase)
-    SE_FIELD(frame_clock)
+    SE_BASE(se::SubsystemBase)
     SE_FIELD(pool)
     SE_FIELD(registry)
     SE_FIELD(ddc)

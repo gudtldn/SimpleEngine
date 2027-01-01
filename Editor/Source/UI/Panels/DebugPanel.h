@@ -7,6 +7,7 @@
 
 namespace se
 {
+class Application;
 class FrameClock;
 class InputSubsystem;
 class RenderSubsystem;
@@ -18,6 +19,7 @@ class DebugPanel : public IEditorPanel
 {
 public:
     DebugPanel(
+        Application& in_application,
         const FrameClock& in_frame_clock,
         const RenderSubsystem& in_render_subsystem,
         InputSubsystem& in_input_subsystem
@@ -32,6 +34,7 @@ protected:
 private:
     static constexpr i32 MAX_FPS_SAMPLES = 200;
 
+    Application& application;
     const FrameClock& frame_clock;
     const RenderSubsystem& render_subsystem;
     InputSubsystem& input_subsystem;

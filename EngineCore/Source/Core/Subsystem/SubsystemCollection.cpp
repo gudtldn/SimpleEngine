@@ -56,6 +56,7 @@ bool SubsystemCollection::Initialize(Application& application)
             return false;
         }
         entry.instance = std::move(subsystem);
+        ConsoleLog(ELogLevel::Debug, "SubsystemCollection: {} initialized", entry.desc->name);
     }
     return true;
 }

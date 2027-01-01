@@ -10,7 +10,7 @@
 #include "SimpleEngine/Core/Reflection/ReflectMacros.h"
 #include "SimpleEngine/Core/Reflection/Registrar.h"
 #include "SimpleEngine/Core/Reflection/Rtti.h"
-#include "SimpleEngine/Core/Subsystem/Legacy/SubsystemBase.h"
+#include "SimpleEngine/Core/Subsystem/SubsystemBase.h"
 
 #include "SDL3/SDL.h"
 
@@ -64,17 +64,17 @@ struct WindowEntry
 /**
  * SDL 윈도우의 생명주기와 상태를 관리하는 Subsystem
  */
-class SE_CORE_API WindowSubsystem : public LegacySubsystemBase
+class SE_CORE_API WindowSubsystem : public SubsystemBase
 {
     friend struct ::se::Registrar<WindowSubsystem>;
 
 public:
     SE_RTTI(WindowSubsystem)
 
-    //~ Begin LegacySubsystemBase
+    //~ Begin SubsystemBase
     [[nodiscard]] virtual bool Initialize() override;
     virtual void Release() override;
-    //~ End LegacySubsystemBase
+    //~ End SubsystemBase
 
 public:
     /**
@@ -111,6 +111,7 @@ public:
 
     /**
      * SDL_EVENT_WINDOW_CLOSE_REQUESTED 이벤트 발생 시 Broadcast됩니다.
+     * Broadcast 후 메인 윈도우면 앱 종료를 요청하고, 아니면 그 윈도우를 파괴합니다.
      * @param SDL_WindowID 닫기가 요청된 윈도우의 ID
      */
     SE_ANNOTATE(on_window_close_requested, Ignore)

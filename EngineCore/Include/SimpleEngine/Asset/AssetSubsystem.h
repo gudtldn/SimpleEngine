@@ -9,7 +9,7 @@
 #include "SimpleEngine/Core/Reflection/ReflectMacros.h"
 #include "SimpleEngine/Core/Reflection/Registrar.h"
 #include "SimpleEngine/Core/Reflection/Rtti.h"
-#include "SimpleEngine/Core/Subsystem/Legacy/SubsystemBase.h"
+#include "SimpleEngine/Core/Subsystem/SubsystemBase.h"
 #include "SimpleEngine/Core/Types/VPath.h"
 
 #include "tracy/Tracy.hpp"
@@ -26,7 +26,6 @@ namespace se
 class AssetPool;
 class AssetRegistry;
 class DerivedDataCache;
-class FrameClock;
 class AssetSubsystem;
 
 // DDC Miss Handler
@@ -42,7 +41,7 @@ using DDCMissHandler = Function<bool(AssetSubsystem& subsystem, const VPath& fil
  *   4. DDC Miss -> (Editor) Import 파이프라인 실행 -> DDC에 저장 -> Pool 적재 -> 반환
  *   5. DDC Miss Handler 미등록 (런타임 fallback) -> Invalid Handle
  */
-class SE_CORE_API AssetSubsystem : public LegacySubsystemBase
+class SE_CORE_API AssetSubsystem : public SubsystemBase
 {
     friend struct ::se::Registrar<AssetSubsystem>;
 
@@ -53,10 +52,11 @@ public:
     virtual ~AssetSubsystem() override;
 
 public:
-    //~ Begin LegacySubsystemBase
+    //~ Begin SubsystemBase
     [[nodiscard]] virtual bool Initialize() override;
     virtual void Release() override;
-    //~ End LegacySubsystemBase
+    virtual void RegisterFrameSchedule(FrameScheduler& scheduler) override;
+    //~ End SubsystemBase
 
 public:
     /** DDC Miss 시 호출될 핸들러를 등록합니다. */
@@ -97,9 +97,6 @@ public:
     /** Asset payload를 프레임 마지막에 안전하게 해제할 수 있도록 대기 큐(Pending Queue)에 삽입합니다. */
     void DeferRelease(AssetPayload payload);
 
-    /** 프레임 끝에서 대기 큐(Pending Queue)를 정리합니다. */
-    void EndFrame();
-
     /**
      * Built-In 에셋을 Global scope로 영구 등록합니다.
      * @param asset_id 등록할 well-known AssetId
@@ -126,6 +123,10 @@ public:
     [[nodiscard]] FORCE_INLINE DerivedDataCache& GetDDC() const { return *ddc; }
 
 private:
+    /** 프레임 끝에서 대기 큐(Pending Queue)를 정리합니다. */
+    void EndFrame();
+
+private:
     enum class ESlotAcquireResult : u8
     {
         Loaded,   // 메모리 Cache Hit (handle_data를 즉시 반환 가능)
@@ -149,9 +150,6 @@ private:
     void CommitLoadedPayload(HandleData handle_data, AssetPayload payload, u64 payload_size, EScopeLayer scope);
 
 private:
-    SE_ANNOTATE(frame_clock, Ignore)
-    const FrameClock* frame_clock = nullptr;
-
     SE_ANNOTATE(pool, Ignore)
     std::unique_ptr<AssetPool> pool;
 

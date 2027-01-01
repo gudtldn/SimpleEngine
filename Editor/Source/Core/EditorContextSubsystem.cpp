@@ -1,39 +1,25 @@
 #include "SimpleEditor/Core/EditorContextSubsystem.h"
 
 #include "SimpleEngine/Core/Reflection/ReflectMacros.h"
-#include "SimpleEngine/Core/Subsystem/Legacy/SubsystemRegistration.h"
-#include "SimpleEngine/ECS/EntitySubsystem.h"
+#include "SimpleEngine/Core/Subsystem/SubsystemRegistration.h"
 #include "SimpleEngine/ECS/World.h"
 #include "SimpleEngine/ECS/Components/ChildrenComponent.h"
 #include "SimpleEngine/ECS/Components/ParentComponent.h"
-#include "SimpleEngine/Utility/SubsystemUtils.h"
 
 
 namespace se::editor
 {
-SE_REGISTER_LEGACY_SUBSYSTEM(EditorContextSubsystem)
-    .DependsOn<EntitySubsystem>();
-
-bool EditorContextSubsystem::Initialize()
-{
-    entity_subsystem = &GetSubsystemChecked<EntitySubsystem>();
-    return true;
-}
-
-void EditorContextSubsystem::Release()
-{
-    entity_subsystem = nullptr;
-}
+SE_REGISTER_SUBSYSTEM(EditorContextSubsystem);
 
 void EditorContextSubsystem::DeleteEntity(Entity entity)
 {
-    World& world = entity_subsystem->GetMainWorld().GetWorld();
+    World& world = GetRequired<EntitySubsystem>().GetMainWorld().GetWorld();
     DeleteEntityRecursive(world, entity);
 }
 
 void EditorContextSubsystem::DeleteSelectedEntities()
 {
-    World& world = entity_subsystem->GetMainWorld().GetWorld();
+    World& world = GetRequired<EntitySubsystem>().GetMainWorld().GetWorld();
 
     // 삭제 도중 selection이 변경되므로 먼저 복사
     const Array<Entity> to_delete = Array<Entity>::FromRange(selection.GetSelectedEntities());
@@ -74,7 +60,6 @@ void EditorContextSubsystem::DeleteEntityRecursive(World& world, Entity entity)
 
 
 SE_REFLECT_BEGIN(se::editor::EditorContextSubsystem)
-    SE_BASE(se::LegacySubsystemBase)
+    SE_BASE(se::SubsystemBase)
     SE_FIELD(selection)
-    SE_FIELD(entity_subsystem)
 SE_REFLECT_END()

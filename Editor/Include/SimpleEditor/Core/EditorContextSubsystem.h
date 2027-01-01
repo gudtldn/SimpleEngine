@@ -6,13 +6,13 @@
 #include "SimpleEngine/Core/Reflection/ReflectMacros.h"
 #include "SimpleEngine/Core/Reflection/Registrar.h"
 #include "SimpleEngine/Core/Reflection/Rtti.h"
-#include "SimpleEngine/Core/Subsystem/Legacy/SubsystemBase.h"
+#include "SimpleEngine/Core/Subsystem/SubsystemBase.h"
 #include "SimpleEngine/ECS/Entity.h"
+#include "SimpleEngine/ECS/EntitySubsystem.h"
 
 
 namespace se
 {
-class EntitySubsystem;
 class World;
 } // namespace se
 
@@ -21,17 +21,19 @@ namespace se::editor
 /**
  * 에디터의 선택 상태를 관리하고 선택한 대상을 삭제합니다.
  */
-class SE_EDITOR_API EditorContextSubsystem : public LegacySubsystemBase
+class SE_EDITOR_API EditorContextSubsystem : public SubsystemBase
 {
     friend struct ::se::Registrar<EditorContextSubsystem>;
 
 public:
     SE_RTTI(EditorContextSubsystem)
 
-    //~ Begin LegacySubsystemBase
-    [[nodiscard]] virtual bool Initialize() override;
-    virtual void Release() override;
-    //~ End LegacySubsystemBase
+    using Requires = Dependencies<EntitySubsystem>;
+
+    //~ Begin SubsystemBase
+    [[nodiscard]] virtual bool Initialize() override { return true; }
+    virtual void Release() override {}
+    //~ End SubsystemBase
 
 public:
     [[nodiscard]] EditorSelection& GetSelection() { return selection; }
@@ -49,9 +51,6 @@ private:
 private:
     SE_ANNOTATE(selection, Ignore)
     EditorSelection selection;
-
-    SE_ANNOTATE(entity_subsystem, Ignore)
-    EntitySubsystem* entity_subsystem = nullptr;
 };
 } // namespace se::editor
 

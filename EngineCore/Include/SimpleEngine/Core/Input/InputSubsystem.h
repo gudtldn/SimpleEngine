@@ -2,13 +2,14 @@
 
 #include "SimpleEngine/Core/Container/FixedArray.h"
 #include "SimpleEngine/Core/Functional/MultiDelegate.h"
+#include "SimpleEngine/Core/HAL/WindowSubsystem.h"
 #include "SimpleEngine/Core/Input/KeyCode.h"
 #include "SimpleEngine/Core/Input/MouseButton.h"
 #include "SimpleEngine/Core/Math/Math.h"
 #include "SimpleEngine/Core/Reflection/ReflectMacros.h"
 #include "SimpleEngine/Core/Reflection/Registrar.h"
 #include "SimpleEngine/Core/Reflection/Rtti.h"
-#include "SimpleEngine/Core/Subsystem/Legacy/SubsystemBase.h"
+#include "SimpleEngine/Core/Subsystem/SubsystemBase.h"
 
 
 namespace se
@@ -17,28 +18,24 @@ namespace se
  * 입력 상태를 관리하는 Subsystem
  *
  * on_sdl_event를 통해 SDL 입력 이벤트를 수신하여 현재 프레임의 입력 상태를 누적하고,
- * 프레임 끝에서 EndFrame()을 호출하여 다음 프레임의 입력을 받을 준비를 합니다.
+ * 프레임 끝에서 EndFrame()으로 다음 프레임의 입력을 받을 준비를 합니다.
  */
-class SE_CORE_API InputSubsystem : public LegacySubsystemBase
+class SE_CORE_API InputSubsystem : public SubsystemBase
 {
     friend struct ::se::Registrar<InputSubsystem>;
 
 public:
     SE_RTTI(InputSubsystem)
 
+    using Requires = Dependencies<WindowSubsystem>;
+
     InputSubsystem() = default;
 
-    //~ Begin LegacySubsystemBase
+    //~ Begin SubsystemBase
     [[nodiscard]] virtual bool Initialize() override;
     virtual void Release() override;
-    //~ End LegacySubsystemBase
-
-public:
-    /**
-     * 현재 상태를 '이전 상태'로 복사하고, 마우스 델타와 휠을 초기화합니다.
-     * 이번 프레임의 입력을 읽는 코드가 모두 끝난 뒤에 호출해야 합니다.
-     */
-    void EndFrame();
+    virtual void RegisterFrameSchedule(FrameScheduler& scheduler) override;
+    //~ End SubsystemBase
 
 public:
     // Keyboard Event
@@ -110,6 +107,12 @@ public:
     [[nodiscard]] bool IsRelativeMouseMode(SDL_WindowID window_id) const;
 
 private:
+    /**
+     * 현재 상태를 '이전 상태'로 복사하고, 마우스 델타와 휠을 초기화합니다.
+     * 이번 프레임의 입력을 읽는 코드가 모두 끝난 뒤에 호출해야 합니다.
+     */
+    void EndFrame();
+
     /** ApplicationEvents의 on_sdl_event에 등록되는 콜백입니다. */
     void OnSDLEvent(const SDL_Event& event);
 
