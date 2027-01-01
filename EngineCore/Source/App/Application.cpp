@@ -13,9 +13,10 @@
 #include "SimpleEngine/Core/Logging/Logging.h"
 #include "SimpleEngine/Core/Logging/Backends/ConsoleBackend.h"
 #include "SimpleEngine/Core/Logging/Backends/FileBackend.h"
-#include "SimpleEngine/Core/Subsystem/SubsystemRegistration.h"
 #include "SimpleEngine/Utility/Debug.h"
 #include "SimpleEngine/Utility/StringUtils.h"
+
+#include "tracy/Tracy.hpp"
 
 #include <ranges>
 #include <utility>
@@ -95,7 +96,10 @@ bool Application::Initialize(const ApplicationDesc& desc)
 
     // 설정 레이어별 폴더: 엔진(EngineCore/Config), 프로젝트(Config), 개인(Saved/Config)
     config = std::make_unique<Config>(root_path / "EngineCore/Config", root_path / "Config", root_path / "Saved/Config");
-    frame_clock.SetMaxDelta(Duration::FromSeconds(config->Get<PerformanceSettings>().max_delta_seconds));
+
+    const auto performance_settings = config->Get<PerformanceSettings>();
+    target_fps = performance_settings.target_fps;
+    frame_clock.SetMaxDelta(Duration::FromSeconds(performance_settings.max_delta_seconds));
 
     // TODO: EngineCore가 Editor 폴더까지 알지 않도록, 모듈이 자기 폴더를 직접 마운트하게 수정
     VFS& vfs = VFS::Get();
@@ -122,7 +126,7 @@ bool Application::Initialize(const ApplicationDesc& desc)
     .Detach();
 
     // TODO: 추후 플러그인 기능 만들면 Subsystem을 추가하기 전에 플러그인 모듈 먼저 로드
-    for (const SubsystemDesc* subsystem_desc : SubsystemRegistry::GetInstance().GetAll())
+    for (const SubsystemDesc* subsystem_desc : desc.subsystems)
     {
         subsystems.Add(*subsystem_desc);
     }
@@ -151,6 +155,7 @@ void Application::Tick()
         // PostUpdate까지 쌓인 메인 스레드 작업을 Render 전에 실행
         if (frame_phase == EFramePhase::Render)
         {
+            ZoneScopedN("MainThreadJobs");
             job_system->ExecuteMainThreadJobs();
         }
         frame_scheduler.Schedule(frame_phase);
@@ -179,6 +184,8 @@ void Application::Release()
 
     config.reset();
     SDL_Quit();
+
+    ConsoleLog(ELogLevel::Info, "shutdown");
 }
 
 void Application::HandleEvent(const SDL_Event& event)

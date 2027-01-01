@@ -1,8 +1,5 @@
 ﻿#include "SimpleEngine/App/Run.h"
 
-#include "SimpleEngine/App/PerformanceSettings.h"
-#include "SimpleEngine/Core/Config/Config.h"
-
 #include "tracy/Tracy.hpp"
 
 #include <cstdlib>
@@ -17,10 +14,6 @@ int Run(const ApplicationDesc& desc)
     {
         return EXIT_FAILURE;
     }
-
-    // target_fps가 0이면 프레임 제한 안함
-    const u32 target_fps = application.GetConfig().Get<PerformanceSettings>().target_fps;
-    const Duration target_frame_time = target_fps > 0 ? Duration::FromSeconds(1.0 / static_cast<f64>(target_fps)) : Duration::Zero();
 
     while (!application.IsQuitRequested())
     {
@@ -39,6 +32,10 @@ int Run(const ApplicationDesc& desc)
         }
         {
             ZoneScopedN("Frame Wait");
+
+            // 실행 중에 바뀔 수 있으므로 매 프레임 읽음 (0이면 제한 없음)
+            const u32 target_fps = application.GetTargetFps();
+            const Duration target_frame_time = target_fps > 0 ? Duration::FromSeconds(1.0 / static_cast<f64>(target_fps)) : Duration::Zero();
 
             const Duration elapsed = Duration::FromNanoseconds(static_cast<i64>(SDL_GetTicksNS() - frame_start_ns));
             const Duration time_to_wait = target_frame_time - elapsed;

@@ -1,9 +1,11 @@
 ﻿#pragma once
 
 #include "SimpleEngine/App/ApplicationEvents.h"
+#include "SimpleEngine/Core/Container/ArrayView.h"
 #include "SimpleEngine/Core/Container/String.h"
 #include "SimpleEngine/Core/Subsystem/FrameScheduler.h"
 #include "SimpleEngine/Core/Subsystem/SubsystemCollection.h"
+#include "SimpleEngine/Core/Subsystem/SubsystemRegistration.h"
 #include "SimpleEngine/Core/Time/FrameClock.h"
 #include "SimpleEngine/Core/Types/Path.h"
 
@@ -23,6 +25,9 @@ struct ApplicationDesc
 {
     String app_name;
     Path project_file;
+
+    // 초기화 할 Subsystem 목록
+    ArrayView<const SubsystemDesc* const> subsystems = SubsystemRegistry::GetInstance().GetAll();
 };
 
 /** 엔진의 전체 수명 주기를 관리하는 클래스 */
@@ -68,6 +73,10 @@ public:
     [[nodiscard]] bool IsQuitRequested() const { return quit_requested; }
     [[nodiscard]] bool HasError() const { return has_error; }
 
+    /** 목표 FPS를 바꿉니다. 다음 프레임부터 적용되며, 0이면 제한하지 않습니다. */
+    void SetTargetFps(u32 fps) { target_fps = fps; }
+    [[nodiscard]] u32 GetTargetFps() const { return target_fps; }
+
     [[nodiscard]] Config& GetConfig() const { return *config; }
     [[nodiscard]] ApplicationEvents& GetEvents() { return events; }
     [[nodiscard]] const FrameClock& GetFrameClock() const { return frame_clock; }
@@ -78,6 +87,9 @@ private:
 
     // Initialize를 부른 적이 있는지 검사
     bool was_initialized = false;
+
+    // 목표 FPS (0이면 제한 없음)
+    u32 target_fps = 0;
 
     // 이전 Tick의 시작 시각 (SDL 시작 기준)
     Duration last_tick_time;
