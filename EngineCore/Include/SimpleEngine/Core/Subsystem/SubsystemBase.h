@@ -71,7 +71,7 @@ public:
     virtual void Release() = 0;
 
     /** 매 프레임 실행할 함수를 FrameScheduler에 등록합니다. */
-    virtual void RegisterFrameSchedule(FrameScheduler& scheduler) {}
+    virtual void RegisterFrameSchedule([[maybe_unused]] FrameScheduler& scheduler) {}
 
 protected:
     /** Application을 가져옵니다. */
