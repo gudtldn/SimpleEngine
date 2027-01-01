@@ -56,7 +56,11 @@ TEST(ApplicationTest, InitializeFailsWithInvalidProjectFile)
 TEST(ApplicationTest, QuitsAfterInitialize)
 {
     Application application;
-    ASSERT_TRUE(application.Initialize({ .app_name = "UnitTest", .project_file = Path(SE_TEST_SOURCE_DIR) / "SimpleEngine.seproject" }));
+    ASSERT_TRUE(application.Initialize({
+        .app_name = "UnitTest",
+        .project_file = Path(SE_TEST_SOURCE_DIR) / "SimpleEngine.seproject",
+        .subsystems = {}, // 테스트 중에 윈도우와 GPU 디바이스를 만들지 않도록 비움
+    }));
 
     application.Tick();
 
