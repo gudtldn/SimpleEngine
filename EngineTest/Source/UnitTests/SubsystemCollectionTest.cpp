@@ -49,7 +49,7 @@ class FakeViewport final : public SubsystemBase
 public:
     SE_RTTI(FakeViewport)
 
-    using Requires = traits::TypeList<FakeWindow, FakeInput>;
+    using Requires = Dependencies<FakeWindow, FakeInput>;
 
     bool Initialize() override
     {
@@ -74,7 +74,7 @@ class FailingSubsystem final : public SubsystemBase
 public:
     SE_RTTI(FailingSubsystem)
 
-    using Requires = traits::TypeList<FakeWindow>;
+    using Requires = Dependencies<FakeWindow>;
 
     bool Initialize() override
     {
@@ -92,7 +92,8 @@ class CycleA final : public SubsystemBase
 public:
     SE_RTTI(CycleA)
 
-    using Requires = traits::TypeList<CycleB>;
+    // Dependencies는 순환을 컴파일할 때 막으므로, 실행 중 검사를 테스트하려고 DependencyList를 직접 사용
+    using Requires = se::detail::DependencyList<CycleB>;
 
     bool Initialize() override
     {
@@ -108,7 +109,7 @@ class CycleB final : public SubsystemBase
 public:
     SE_RTTI(CycleB)
 
-    using Requires = traits::TypeList<CycleA>;
+    using Requires = se::detail::DependencyList<CycleA>;
 
     bool Initialize() override
     {
